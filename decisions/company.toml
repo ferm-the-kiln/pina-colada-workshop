@@ -1,0 +1,31 @@
+# What Tallywise watches, and why. Tallywise is made up.
+
+[[rulings]]
+id = "company-watch-scope"
+rule = "Watch the champions Tallywise already has. Do not search the whole market for new people."
+key = "watch_scope"
+value = "own_champions"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-07"
+source = "Discovery call [05:21] Elena: \"The people we already have. We do not want a list of strangers.\""
+
+[[rulings]]
+id = "company-signal"
+rule = "The one signal to watch on the champions is a job change."
+key = "signal"
+value = "job_change"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-07"
+source = "Discovery call [05:40] Elena: \"Watch our champions for one thing: a job change.\""
+
+[[rulings]]
+id = "company-goal"
+rule = "The account owner hears about a champion's move within a week."
+key = "owner_knows_within_days"
+value = 7
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-07"
+source = "Discovery call [02:59] Elena: \"When one of our champions changes jobs, we hear about it months later, by chance, on LinkedIn.\" [06:24] Elena: \"The owner knows within a week.\""

@@ -1,0 +1,31 @@
+# What counts as a real move. Tallywise is made up.
+
+[[rulings]]
+id = "mover-side-role"
+rule = "A new title with one of these words, while the old job has no end date, is a side role, not a move. It is out."
+key = "side_role_words"
+value = ["board", "advisor", "investor", "mentor", "non-executive"]
+status = "final"
+who = "Elena Sanz, Head of Sales, and Tomás Gil, RevOps lead"
+date = "2026-10-14"
+source = "Kickoff call [14:41], [14:52] and [14:58]: \"A board seat is not a move.\" \"Same for advisor, investor or mentor titles. Non-executive roles too.\" \"Yes. Side roles are not moves.\""
+
+[[rulings]]
+id = "mover-old-move"
+rule = "A move that started more than 12 months before the run date is out, not review. Exactly 12 months is still in."
+key = "max_move_age_months"
+value = 12
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [15:33] and [16:09]: \"Drop them, no review.\" \"Twelve months is still fine. Older than that, drop it.\""
+
+[[rulings]]
+id = "mover-min-confidence"
+rule = "A job change event below this confidence, or with no confidence, goes to review."
+key = "min_confidence"
+value = 90
+status = "final"
+who = "Tomás Gil, RevOps lead"
+date = "2026-10-14"
+source = "Kickoff call [13:55]: \"Keep 90. Below that a human checks it first.\""

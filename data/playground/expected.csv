@@ -1,0 +1,61 @@
+event_id,expected_status,expected_reason,decided_by,case,why
+PG-001,out,OLD_MOVE,move_check,old move,"The move started more than 12 months before the run date (mover-old-move): out, not review."
+PG-002,review,NO_START_DATE,move_check,no start date,"No start date, so the age of the move is unknown: a person checks it."
+PG-003,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-004,moved,MOVED,status,boundary confidence,"Confidence is exactly 90, the floor (mover-min-confidence). 90 is still in."
+PG-005,moved,MOVED,status,full URL as domain,"The new domain is a full web address; Clean Domain keeps the domain only. A real move, buyer title."
+PG-006,review,LOW_CONFIDENCE,move_check,no confidence,No confidence at all: a person checks it first.
+PG-007,moved,MOVED,status,outside ICP: too small,"The new company has fewer than 200 people (companies.csv). The play does not check ICP yet, so it says moved."
+PG-008,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-009,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-010,moved,MOVED,status,"blank domain, name only","No new domain; the company names differ, so Move check compares the names. A real move, buyer title."
+PG-011,moved,MOVED,status,www in the domain,"The new domain has www. in front; Clean Domain takes it off. A real move, buyer title."
+PG-012,review,NOT_A_PERSON,clean_linkedin_url,person link is a company page,Noise: the person link points at a company page. A person checks it.
+PG-013,moved,MOVED,status,month name date,"Start Date is a month name (Sep 2026), read as 2026-09-01. A real move, buyer title."
+PG-014,out,TITLE_EXCLUDED,title_check,excluded title,"The new title has an excluded word (champion-exclude-titles), even with a finance word in it."
+PG-015,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-016,out,NO_MOVE,move_check,"promoted, same company","Same company, new title: a promotion, not a move. The promotion play in workshop/EXTRA-PATH.md uses these rows."
+PG-017,out,SIDE_ROLE,move_check,side role,"A board, advisor, investor or non-executive title while the old job has not ended (mover-side-role)."
+PG-018,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-019,review,NO_START_DATE,move_check,no start date,"No start date, so the age of the move is unknown: a person checks it."
+PG-020,moved,MOVED,status,to another customer,Moved to a company that is already a Tallywise customer (accounts.csv). The play says moved; what to do with it is a later play.
+PG-021,out,NOT_BUYER,title_check,not a buyer title,The new title has no finance leader word (champion-buyer-titles): they no longer buy.
+PG-022,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-023,out,NO_MOVE,move_check,"promoted, same company","Same company, new title: a promotion, not a move. The promotion play in workshop/EXTRA-PATH.md uses these rows."
+PG-024,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-025,review,LOW_CONFIDENCE,move_check,low confidence,Confidence under 90 (mover-min-confidence): a person checks it first.
+PG-026,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-027,out,TITLE_EXCLUDED,title_check,excluded title,"The new title has an excluded word (champion-exclude-titles), even with a finance word in it."
+PG-028,review,LOW_CONFIDENCE,move_check,low confidence,Confidence under 90 (mover-min-confidence): a person checks it first.
+PG-029,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-030,review,LOW_CONFIDENCE,move_check,confidence as text,"Noise: confidence came as text (95%), not a number. A person checks it."
+PG-031,moved,MOVED,status,old job still open in the feed,"Noise: the feed has no end date for the old job, but the new title is a real job, not a side role. A real move."
+PG-032,moved,MOVED,status,month only date,"Start Date is month only (2026-07), read as the first of the month. A real move, buyer title."
+PG-033,out,NOT_BUYER,title_check,not a buyer title,The new title has no finance leader word (champion-buyer-titles): they no longer buy.
+PG-034,review,NO_START_DATE,move_check,no start date,"No start date, so the age of the move is unknown: a person checks it."
+PG-035,review,SALES_LINK,clean_linkedin_url,sales link,"The person link is a Sales Navigator link, not a profile: a person checks it."
+PG-036,out,NO_MOVE,move_check,"company renamed, same domain","Noise: the company changed its name, the domain stayed. Not a move."
+PG-037,review,NO_NEW_COMPANY,move_check,no new company,The event names no new company: a person checks it.
+PG-038,out,SIDE_ROLE,move_check,side role,"A board, advisor, investor or non-executive title while the old job has not ended (mover-side-role)."
+PG-039,moved,MOVED,status,outside ICP: too big,"The new company has more than 5,000 people (companies.csv). The play does not check ICP yet, so it says moved."
+PG-040,moved,MOVED,status,to another customer,Moved to a company that is already a Tallywise customer (accounts.csv). The play says moved; what to do with it is a later play.
+PG-041,moved,MOVED,status,to another customer,Moved to a company that is already a Tallywise customer (accounts.csv). The play says moved; what to do with it is a later play.
+PG-042,out,NO_MOVE,move_check,"promoted, same company","Same company, new title: a promotion, not a move. The promotion play in workshop/EXTRA-PATH.md uses these rows."
+PG-043,out,NO_MOVE,move_check,"promoted, same company","Same company, new title: a promotion, not a move. The promotion play in workshop/EXTRA-PATH.md uses these rows."
+PG-044,out,NOT_BUYER,title_check,not a buyer title,The new title has no finance leader word (champion-buyer-titles): they no longer buy.
+PG-045,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-046,review,LOW_CONFIDENCE,move_check,low confidence,Confidence under 90 (mover-min-confidence): a person checks it first.
+PG-047,out,SIDE_ROLE,move_check,side role,"A board, advisor, investor or non-executive title while the old job has not ended (mover-side-role)."
+PG-048,moved,MOVED,status,outside ICP: public sector,"The new company is government (companies.csv). The play does not check ICP yet, so it says moved."
+PG-049,out,OLD_MOVE,move_check,old move,"The move started more than 12 months before the run date (mover-old-move): out, not review."
+PG-050,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-051,out,SIDE_ROLE,move_check,side role,"A board, advisor, investor or non-executive title while the old job has not ended (mover-side-role)."
+PG-052,out,NO_MOVE,move_check,"promoted, same company","Same company, new title: a promotion, not a move. The promotion play in workshop/EXTRA-PATH.md uses these rows."
+PG-053,out,OLD_MOVE,move_check,old move,"The move started more than 12 months before the run date (mover-old-move): out, not review."
+PG-054,review,NO_NEW_COMPANY,move_check,no new company,The event names no new company: a person checks it.
+PG-055,moved,MOVED,status,clean,"A real move to another company in the last 12 months, confidence 90 or more, a buyer title."
+PG-056,review,LOW_CONFIDENCE,move_check,low confidence,Confidence under 90 (mover-min-confidence): a person checks it first.
+PG-057,moved,MOVED,status,to another customer,Moved to a company that is already a Tallywise customer (accounts.csv). The play says moved; what to do with it is a later play.
+PG-058,out,NO_MOVE,move_check,"promoted, same company","Same company, new title: a promotion, not a move. The promotion play in workshop/EXTRA-PATH.md uses these rows."
+PG-059,review,SALES_LINK,clean_linkedin_url,sales link,"The person link is a Sales Navigator link, not a profile: a person checks it."
+PG-060,out,NOT_BUYER,title_check,not a buyer title,The new title has no finance leader word (champion-buyer-titles): they no longer buy.

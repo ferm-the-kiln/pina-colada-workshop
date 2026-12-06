@@ -1,0 +1,14 @@
+case,value,expect_status,expect_reason,expect_clean_domain
+blank,,skip,BLANK,
+bare domain,corvina.example,ok,OK,corvina.example
+www and path,https://www.tervia.example/about-us,ok,OK,tervia.example
+shouting URL,HTTP://WWW.Tejo-Analytics.example/careers,ok,OK,tejo-analytics.example
+sub domain,careers.gemeentewerkt.example,ok,SUBDOMAIN_CUT,gemeentewerkt.example
+work email,IRENE@Brightforge.example,ok,OK,brightforge.example
+consumer mail host,https://mail.GMAIL.com/,skip,CONSUMER_MAIL,
+two label suffix,shop.example.co.uk,ok,SUBDOMAIN_CUT,example.co.uk
+government kept whole,tax.state.gov,ok,GOV_KEPT,tax.state.gov
+shared host,demo-shop.wixsite.com,review,SHARED_HOST,
+not a domain,n/a,review,NOT_A_DOMAIN,
+port and query,nordvik.example:8080/?ref=1,ok,OK,nordvik.example
+ip address,http://192.168.0.1/login,review,NOT_A_DOMAIN,

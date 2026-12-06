@@ -1,0 +1,36 @@
+/* The look of the kit pages: colours, fonts and shapes as --kiln-* variables. Pair with fonts.css. */
+:root {
+  /* Ground: white pages, black type */
+  --kiln-ink:          #111111;  /* all type, primary buttons */
+  --kiln-paper:        #ffffff;  /* page */
+  --kiln-card:         #f7f7f5;  /* warm card, picture wells */
+  --kiln-muted:        #f2f0e9;  /* secondary fill, chips */
+  --kiln-line:         #eeeeee;  /* borders, inputs */
+  --kiln-text-soft:    #666666;  /* secondary text */
+
+  /* Accents */
+  --kiln-blue:         #0099ff;  /* links only */
+  --kiln-teal-deep:    #015870;  /* a quiet dark accent */
+
+  /* Clay: the colours of the matte clay objects */
+  --kiln-clay-rose:    #c4a093;
+  --kiln-clay-teal:    #5b9a8b;
+  --kiln-clay-mustard: #c9a84c;
+  --kiln-clay-coral:   #c16f6f;
+  --kiln-clay-cream:   #f5f0e8;
+
+  /* Washes: soft backgrounds tinted from clay */
+  --kiln-wash-mustard: #f4ead0;
+  --kiln-wash-rose:    #f3e7e2;
+
+  /* Type */
+  --kiln-font-display: "DM Sans", system-ui, sans-serif;  /* headlines, buttons */
+  --kiln-font-body:    "Inter", system-ui, sans-serif;    /* body */
+  --kiln-display-weight: 700;
+  --kiln-display-tracking: -0.04em;  /* tight headlines */
+
+  /* Shape */
+  --kiln-radius-button: 6px;
+  --kiln-radius-card:   16px;
+  --kiln-radius-pill:   999px;
+}

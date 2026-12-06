@@ -1,0 +1,12 @@
+case,url,host,expect_status,expect_reason,expect_clean_url,expect_kind
+blank,,linkedin.example,skip,BLANK,,
+person,https://linkedin.example/in/irene-ruiz,linkedin.example,ok,PERSON,https://www.linkedin.example/in/irene-ruiz,person
+shouting with tracking,HTTPS://linkedin.example/in/Sanne-Jansen/?trk=public_profile,linkedin.example,ok,PERSON,https://www.linkedin.example/in/sanne-jansen,person
+country sub domain,https://es.linkedin.example/in/carmen-vidal/,linkedin.example,ok,PERSON,https://www.linkedin.example/in/carmen-vidal,person
+company page,linkedin.example/company/corvina/about/,linkedin.example,ok,COMPANY,https://www.linkedin.example/company/corvina,company
+sales link,https://www.linkedin.example/sales/lead/ACwAAB-emily-rowe,linkedin.example,review,SALES_LINK,,
+old format,https://linkedin.example/pub/old-profile/1/2/3,linkedin.example,review,OLD_FORMAT,,
+other host,https://example.com/in/irene-ruiz,linkedin.example,review,NOT_LINKEDIN,,
+feed post,https://linkedin.example/feed/update/123,linkedin.example,review,NOT_A_PROFILE,,
+real host by default,https://www.linkedin.com/in/demo-person,,ok,PERSON,https://www.linkedin.com/in/demo-person,person
+accented slug in percent codes,https://www.linkedin.example/in/jos%C3%A9-garc%C3%ADa/,linkedin.example,ok,PERSON,https://www.linkedin.example/in/jos%c3%a9-garc%c3%ada,person

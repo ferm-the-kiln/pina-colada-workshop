@@ -1,0 +1,12 @@
+case,name,expect_status,expect_reason,expect_clean_name,expect_match_key
+blank,,skip,BLANK,,
+plain,Corvina Foods,ok,OK,Corvina Foods,corvina foods
+legal ending with dots,Brightforge Logistics S.L.,ok,CLEANED,Brightforge Logistics,brightforge logistics
+ltd with a dot,Corrib Analytics Ltd.,ok,CLEANED,Corrib Analytics,corrib analytics
+two endings,Marlow Freight Limited Co,ok,CLEANED,Marlow Freight,marlow freight
+gmbh,Ondara Robotics GmbH,ok,CLEANED,Ondara Robotics,ondara robotics
+brackets,Harbour Tiles (UK),ok,CLEANED,Harbour Tiles,harbour tiles
+leading the and ampersand,The Penrose & Vale Group,ok,OK,The Penrose & Vale Group,penrose and vale group
+only generic words,Global Holdings Inc,review,WEAK_NAME,Global Holdings,global holdings
+one letter,X Ltd,review,WEAK_NAME,X,x
+german partnership form,Nordlicht Labs GmbH & Co. KG,ok,CLEANED,Nordlicht Labs,nordlicht labs

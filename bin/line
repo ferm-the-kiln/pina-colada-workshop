@@ -1,0 +1,3 @@
+#!/bin/sh
+# The kit copy of `line`, for when the plugin is not loaded yet.
+exec python3 "$(dirname "$0")/../plugins/pina-colada/bin/line" "$@"

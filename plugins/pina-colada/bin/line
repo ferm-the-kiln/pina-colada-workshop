@@ -1,0 +1,1085 @@
+#!/usr/bin/env python3
+"""line: the Pina Colada factory, lite. One build moves through six stations; two gates guard it.
+
+    line check                                 every function's cases and each play's sample rows, offline
+    line run function <id> [--cases <csv>]     one function on its cases (default functions/<id>/cases.csv)
+    line run play <id> --rows <csv> [--expected <csv>] [--out <csv>]
+    line new function|play <id>                a new build: the spec sheet and the files, from the template
+    line status [<build>]                      where each build stands, and the next step
+    line gate A <build>                        Spec Approval: is the spec sheet complete?
+    line approve <build> A|B --by <name> --words "<their words>"
+    line mechanical <build> [--same]           the mechanical check before a review round: writes mechanical-N.md
+    line gate B <build>                        Publish Approval: may this build go live?
+    line move <build> <station>                spec, build, verify, publish, close, done
+    line record <build> <clay id> --note "<what it is>"     a Clay object the build made (for the clean)
+    line clean <build>                         the build's Clay objects that the clean removes
+    line approved <build>                      may pina-clay put it into Clay? (a kit block, or a yes B of these files)
+    line duplicates <csv> --key <column>       mark each row keeper, duplicate or no key, across the rows
+    line spec <build> [--open]                 the spec page: one page to read before the Spec Approval
+    line proof <build> [--open] [--page <link>]  the proof page: one page to read before the Publish Approval
+                                               (--open opens it in the browser once a build; later, refresh it)
+
+A build is a folder: functions/<id> or plays/<id>. It holds BUILD.md (the spec sheet, with one
+```toml contract block) and line.json (the station, the yeses, the objects made).
+
+No helper gives a yes. `approve` records a person's own words. Standard library only.
+"""
+import csv
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import pinakit as K  # noqa: E402
+import pinapage as P  # noqa: E402
+
+STATIONS = ["spec", "build", "verify", "publish", "close", "done"]
+PLAIN = {"spec": "Writing the spec sheet", "build": "Building", "verify": "Testing",
+         "publish": "Waiting for your Publish Approval", "close": "Cleaning up", "done": "Done"}
+HUMAN = ["What it does", "How it flows", "What it does not do", "What you must review", "Cost and dates", "Risks"]
+AGENT_HEADING = "## For the agent (full spec)"
+KINDS = {"deterministic", "golden", "holdout", "smoke", "judgment"}
+RESULTS = {"passed", "failed", "unverified"}
+
+
+def die(msg, code=2):
+    print(msg)
+    sys.exit(code)
+
+
+# --- builds -----------------------------------------------------------------------------------
+
+def build_dir(root, name):
+    for kind in ("functions", "plays"):
+        d = root / kind / name
+        if d.is_dir():
+            return d, ("function" if kind == "functions" else "play")
+    die("no build %r: expected functions/%s or plays/%s" % (name, name, name))
+
+
+def state(d):
+    p = d / "line.json"
+    return json.loads(p.read_text()) if p.is_file() else {"station": "spec", "yes": {}, "objects": []}
+
+
+def save(d, s):
+    (d / "line.json").write_text(json.dumps(s, indent=1, ensure_ascii=False) + "\n")
+
+
+def contract(d):
+    doc = (d / "BUILD.md")
+    if not doc.is_file():
+        return None, "no BUILD.md"
+    blocks = re.findall(r"```toml contract\n(.*?)```", doc.read_text(encoding="utf-8"), re.S)
+    if len(blocks) != 1:
+        return None, "BUILD.md needs exactly one ```toml contract block; it has %d" % len(blocks)
+    try:
+        import tomllib
+        return tomllib.loads(blocks[0]), ""
+    except Exception as e:  # a shape error is a gate failure, not a crash
+        return None, "the contract block does not parse: %s" % e
+
+
+def claims_hash(c):
+    keep = [{k: a.get(k) for k in ("id", "claim", "kind", "bar")} for a in c.get("assertions", [])]
+    return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
+
+
+# --- check and run ----------------------------------------------------------------------------
+
+def run_function_cases(root, fid, cases=None, quiet=False):
+    fdef = K.function_def(root, fid)
+    path = Path(cases) if cases else root / "functions" / fid / "cases.csv"
+    rows = K.read_csv(path)
+    bad = 0
+    for r in rows:
+        inputs = {k: v for k, v in r.items() if k in fdef["inputs"]}
+        got = K.run_function(root, fid, inputs)
+        miss = [k[7:] for k, v in r.items() if k.startswith("expect_") and str(got.get(k[7:], "")) != v]
+        bad += bool(miss)
+        if miss or not quiet:
+            print("  %s %-34s %s" % ("MISS" if miss else "ok  ", r.get("case", "")[:34],
+                                     ", ".join("%s=%r (want %r)" % (m, got.get(m), r["expect_" + m]) for m in miss)
+                                     or "%s %s" % (got.get("status"), got.get("reason"))))
+    print("%s: %d of %d cases right" % (fdef["name"], len(rows) - bad, len(rows)))
+    return bad == 0
+
+
+def run_play_rows(root, pid, rows_path, expected_path=None, out_path=None, quiet=False):
+    rows = K.read_csv(rows_path)
+    want = {r["event_id"]: r for r in K.read_csv(expected_path)} if expected_path else {}
+    last = K.final_step(root, pid)
+    results, bad = [], 0
+    for r in rows:
+        outs = K.run_play(root, pid, r)
+        got = outs[last]
+        w = want.get(r.get("event_id"))
+        miss = K.expected_misses(got, w) if w else []
+        ok = not miss
+        bad += not ok
+        results.append({"event_id": r.get("event_id"), "status": got.get("status"), "reason": got.get("reason"),
+                        "person_key": got.get("person_key", "")})
+        if not ok or not quiet:
+            print("  %s %-6s %-7s %-16s%s" % ("ok  " if ok else "MISS", r.get("event_id"), got.get("status"),
+                                             got.get("reason"),
+                                             "" if ok else "  want " + ", ".join("%s %r (got %r)" % (c, wv, g)
+                                                                                 for c, g, wv in miss)))
+    if out_path:
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        with open(out_path, "w", encoding="utf-8", newline="") as f:
+            wr = csv.DictWriter(f, fieldnames=list(results[0].keys()))
+            wr.writeheader()
+            wr.writerows(results)
+    if want:
+        print("play %s: %d of %d rows right" % (pid, len(rows) - bad, len(rows)))
+    return bad == 0
+
+
+def cmd_check(root):
+    ok = True
+    print("Functions, on their cases:")
+    for fid in K.function_ids(root):
+        ok = run_function_cases(root, fid, quiet=True) and ok
+    plays = sorted(p.name for p in (root / "plays").iterdir() if (p / "play.toml").is_file()) if (root / "plays").is_dir() else []
+    for pid in plays:
+        rows_csv, expected_csv = K.play_rows(root, pid)
+        print("Play %s, on its sample rows (%s):" % (pid, expected_csv.relative_to(root)))
+        ok = run_play_rows(root, pid, rows_csv, expected_csv,
+                           root / "out" / ("%s-results.csv" % pid), quiet=True) and ok
+    if (root / "tests").is_dir():
+        print("Unit tests:")
+        r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"], cwd=root,
+                           capture_output=True, text=True)
+        lines = r.stderr.strip().splitlines() or ["no output"]
+        for ln in lines:
+            if ln.startswith(("FAIL:", "ERROR:", "AssertionError")):
+                print("  " + ln)
+        print("  " + lines[-1])
+        ok = r.returncode == 0 and ok
+    print("CHECK: %s" % ("PASS" if ok else "FAIL"))
+    return ok
+
+
+# --- new ----------------------------------------------------------------------------------------
+
+SHEET = """# {title}: the spec sheet
+
+## What it does
+
+{job}.
+
+## How it flows
+
+1. (the trigger or the caller hands in ...)
+2. ...
+3. ...
+4. ...
+5. (the answer: status and reason)
+
+## What it does not do
+
+- Writes nothing: dry run.
+
+## What you must review
+
+1. **(a question)?** Our default: (your pick). If no: (what changes).
+
+## Cost and dates
+
+- Test: 0 data credits, 0 actions.
+
+## Risks
+
+1. (one line)
+
+Data check: (the fields read, the edge cases found, how each is covered).
+
+{agent}
+
+### Rules, first match wins
+
+| # | When | Result | Source |
+|---|---|---|---|
+| 1 | ... | ... | decisions/... |
+
+### Success checks
+
+```toml contract
+build = "{id}"
+kind = "{kind}"
+credits = {{ data = 0, action = 0 }}
+
+# The rule values, in plain words: the spec page shows each as a pill. tone: "out", "ok" or "".
+[[rules]]
+value = "(a value)"
+means = "(what it decides, in plain words)"
+tone = ""
+
+[[assertions]]
+id = "C1"
+claim = "Every case in cases.csv gives the expected answer"
+kind = "deterministic"
+bar = "0 misses"
+result = "unverified"
+reason = "not run yet"
+
+[[assertions]]
+id = "C2"
+claim = "A blank or bad input gives a status, never an error"
+kind = "deterministic"
+bar = "0 errors"
+result = "unverified"
+reason = "not run yet"
+
+[[assertions]]
+id = "C3"
+claim = "A blind reviewer gets the expected answer on rows the builder never saw"
+kind = "holdout"
+bar = "0 misses"
+result = "unverified"
+reason = "the reviewer has not run it"
+```
+"""
+
+
+def cmd_new(root, kind, name):
+    if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", name):
+        die("a build id is lower case letters, digits and _ (for example clean_phone)")
+    d = root / ("functions" if kind == "function" else "plays") / name
+    if d.exists():
+        die("%s exists already" % d)
+    d.mkdir(parents=True)
+    title = name.replace("_", " ").capitalize()
+    (d / "BUILD.md").write_text(SHEET.format(title=title, job="(one sentence, no 'and')", agent=AGENT_HEADING,
+                                             id=name, kind=kind), encoding="utf-8")
+    if kind == "function":
+        (d / "function.toml").write_text('name = "%s"\njob = "(one sentence)"\nstep = "step.py"\n'
+                                         'credits_per_call = { data = 0, action = 0 }\n\n[inputs.value]\n'
+                                         'type = "string"\ndescription = "(what it is)"\n\n[outputs]\n'
+                                         'status = "ok, skip, review or error"\nreason = "one reason code"\n' % title)
+        (d / "step.py").write_text('"""FUNCTION: %s. (one line)\n\nThe Clay code step, word for word."""\nimport re\n\n\n'
+                                   'def _get(context, name):\n    try:\n        value = context.get_input(name)\n    except Exception:\n'
+                                   '        value = None\n    return "" if value is None else str(value).strip()\n\n\n'
+                                   'def handler(context):\n    value = _get(context, "value")\n'
+                                   '    return {"status": "skip", "reason": "NOT_BUILT"}\n' % title)
+        (d / "cases.csv").write_text("case,value,expect_status,expect_reason\nblank,,skip,BLANK\n")
+    save(d, {"station": "spec", "yes": {}, "objects": [], "kind": kind})
+    print("new %s %s: %s. Write the spec sheet, then run: line gate A %s" % (kind, name, d.relative_to(root), name))
+
+
+# --- gates --------------------------------------------------------------------------------------
+
+def human_part(text):
+    if text.count(AGENT_HEADING) != 1:
+        return None, None
+    top = text.split(AGENT_HEADING)[0]
+    secs = re.split(r"^## (.+)$", top, flags=re.M)
+    names = [s.strip() for s in secs[1::2]]
+    bodies = dict(zip(names, secs[2::2]))
+    words = len(re.findall(r"\b\w+\b", re.sub(r"^# .*$", "", top, flags=re.M)))
+    return names, (bodies, words)
+
+
+def gate_a(root, d, kind, s):
+    rows = []
+    add = lambda rule, ok, msg: rows.append((rule, "PASS" if ok is True else ("PERSON" if ok is None else "FAIL"), msg))
+    c, err = contract(d)
+    add("A1", c is not None, err or "one contract block, it parses")
+    if c is None:
+        return rows
+    asserts = c.get("assertions", [])
+    add("A2", len(asserts) >= 3, "%d success checks (3 at least)" % len(asserts))
+    shape = [a.get("id", "?") for a in asserts if a.get("kind") not in KINDS or a.get("result", "unverified") not in RESULTS
+             or not a.get("claim") or not a.get("bar")]
+    add("A2b", not shape, "each check has an id, a claim, a kind, a bar and a result" if not shape else "bad shape: %s" % shape)
+    cr = c.get("credits", {})
+    add("A3", isinstance(cr.get("data"), (int, float)) and isinstance(cr.get("action"), (int, float)),
+        "credits: data %s, action %s" % (cr.get("data"), cr.get("action")))
+    p0 = [q.get("id") for q in c.get("questions", []) if q.get("priority") == "P0" and q.get("assumed")]
+    add("A4", not p0, "no must answer question takes our default" if not p0 else "must answer, still our default: %s" % p0)
+    for q in c.get("questions", []):
+        if q.get("assumed") and q.get("priority") != "P0":
+            add("A4", None, "our default, read it: %s %s -> %s" % (q.get("id"), q.get("question"), q.get("default")))
+    short = [q.get("id") for q in c.get("questions", []) if is_short(q.get("answer"))]
+    add("A17", not short, "each answer says its full rule" if not short else
+        "short answer (a bare yes, no or pick): %s. Write the full rule the person took in `answer`" % short)
+    if kind == "play":
+        pdef = K.play_def(root, d.name)
+        calls = sorted({st["function"] for st in pdef["steps"] if st["kind"] == "call"})
+        have = set(K.function_ids(root))
+        add("A6", all(f in have for f in calls), "each function the play calls is in functions/: %s" % ", ".join(calls))
+        # Clay needs these to make the play: written at the spec station, so the Publish Approval is the
+        # one yes on the files that go in (no change after it).
+        gaps = play_toml_gaps(pdef)
+        add("A19", not gaps, "play.toml names the play and each step, and lists the status outputs" if not gaps
+            else "play.toml lacks %s (Clay needs them to make the play)" % "; ".join(gaps))
+        bad = rule_gaps(c)
+        add("A20", not bad, "the contract lists the rule values for the spec page ([[rules]])" if not bad
+            else "the spec page needs the rule values: %s" % bad)
+    names, extra = human_part((d / "BUILD.md").read_text(encoding="utf-8"))
+    if names is None:
+        add("A10", False, "the heading '%s' must appear once" % AGENT_HEADING)
+    else:
+        bodies, words = extra
+        problems = []
+        if names != HUMAN:
+            problems.append("sections must be, in order: " + ", ".join(HUMAN))
+        if words > 300:
+            problems.append("the human part has %d words (300 at most)" % words)
+        steps = len(re.findall(r"^\d+\. ", bodies.get("How it flows", ""), re.M))
+        if not 3 <= steps <= 8:
+            problems.append("How it flows has %d steps (3 to 8)" % steps)
+        if len(re.findall(r"^\d+\. ", bodies.get("What you must review", ""), re.M)) > 5:
+            problems.append("What you must review has more than 5 items")
+        if len(re.findall(r"^\d+\. ", bodies.get("Risks", ""), re.M)) > 3:
+            problems.append("Risks has more than 3 items")
+        if "Data check:" not in bodies.get("Risks", ""):
+            problems.append("Risks needs the 'Data check:' line")
+        if "..." in "".join(bodies.values()) or "(one line)" in "".join(bodies.values()):
+            problems.append("the template text is still there")
+        add("A10", not problems, "the spec sheet shape, %d words" % words if not problems else "; ".join(problems))
+    add("PERSON", None, "the owner reads the human part and says yes: line approve %s A --by <name> --words \"...\"" % d.name)
+    return rows
+
+
+SHORT = {"y", "yes", "n", "no", "ok", "okay", "sure", "fine", "please", "the", "a", "pick", "picks", "default",
+         "all", "take", "took", "taken", "your", "my", "it", "go", "with", "rest", "of", "left"}
+
+
+def is_short(answer):
+    """A bare yes, no or pick is short: the spec sheet must say the rule it took (Pina Colada 0.32.0)."""
+    if answer is None:
+        return False
+    words = re.findall(r"[a-z]+", str(answer).lower())
+    return not [w for w in words if w not in SHORT]
+
+
+def gate_b(root, d, kind, s):
+    rows = []
+    add = lambda rule, ok, msg: rows.append((rule, "PASS" if ok is True else ("PERSON" if ok is None else "FAIL"), msg))
+    c, err = contract(d)
+    if c is None:
+        return [("B0", "FAIL", err)]
+    asserts = c.get("assertions", [])
+    at = s.get("station", "spec")
+    add("B0", at in ("verify", "publish"), "station %s" % at if at in ("verify", "publish") else
+        "the build is at station %s: Gate B is for verify or publish (line move %s verify)" % (at, d.name))
+    det = [a for a in asserts if a.get("kind") == "deterministic"]
+    add("B1", any(a.get("result") == "passed" for a in det),
+        "a script check passed" if any(a.get("result") == "passed" for a in det) else
+        "no deterministic success check says passed: run them, then write result = \"passed\" and the evidence")
+    accepted = s.get("accepted", {})
+    failed = [a["id"] for a in asserts if a.get("result") == "failed" and a["id"] not in accepted]
+    add("B1", not failed, "no failed success check" if not failed else "failed: %s" % failed)
+    ya = s.get("yes", {}).get("A")
+    add("B1", bool(ya), "Spec Approval on file (%s)" % (ya or {}).get("by") if ya else "no Spec Approval on file")
+    if ya:
+        same = ya.get("claims") == claims_hash(c)
+        add("B1", same, "the success checks are the ones approved" if same else "a success check changed after the Spec Approval: ask again")
+    for a in asserts:
+        if a.get("result", "unverified") == "unverified":
+            add("B2", None if a.get("reason") else False, "%s not tested: %s" % (a["id"], a.get("reason") or "no reason written"))
+        if a.get("result") == "passed" and not a.get("evidence"):
+            add("B2", False, "%s says passed with no evidence: it counts as not tested" % a["id"])
+    reviews = sorted(d.glob("review-*.md"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0))
+    if reviews:
+        newest = reviews[-1].read_text(encoding="utf-8")
+        found = set(re.findall(r"^\|\s*(F\d+)\s*\|", newest, re.M))
+        answered = set()
+        for b in d.glob("build-*.md"):
+            answered |= set(re.findall(r"^\|\s*(F\d+)\s*\|\s*(?:fixed|kept)", b.read_text(encoding="utf-8"), re.M))
+        said = re.search(r"^FINDINGS:\s*(\d+)", newest, re.M)
+        if said and int(said.group(1)) > len(found):
+            add("B13", False, "%s says %s finding(s) but has %d table row(s) | F1 | ...: write each finding as a row"
+                % (reviews[-1].name, said.group(1), len(found)))
+        left = sorted(found - answered)
+        if not (said and int(said.group(1)) > len(found)):
+            add("B13", not left,
+                "every finding of %s is answered" % reviews[-1].name if not left else "not answered in a build file: %s" % left)
+    else:
+        add("B13", False, "no review-N.md: the blind reviewer has not run")
+    last = newest_file(d, "mechanical")
+    if last:
+        m = json.loads(last.read_text())
+        same = m["fingerprint"] == fingerprint(root, d, kind)
+        add("B15", m["result"] == "pass" and same,
+            "%s passed and read this draft" % last.name if m["result"] == "pass" and same else
+            "%s: %s" % (last.name, "it did not pass" if m["result"] != "pass" else "the build changed after it: run line mechanical again"))
+        if reviews:
+            want = last.with_suffix(".md").name
+            named = re.search(r"^Mechanical:\s*(mechanical-\d+\.md)", reviews[-1].read_text(encoding="utf-8"), re.M)
+            if named and named.group(1) == want:
+                add("B16", True, "%s read %s" % (reviews[-1].name, want))
+            elif named:
+                add("B16", None, "a mechanical check ran after the last review round (fixes with no second review): read it")
+            else:
+                add("B16", False, "%s has no 'Mechanical:' line naming %s" % (reviews[-1].name, want))
+    else:
+        add("B15", False, "no mechanical check: line mechanical %s" % d.name)
+    proof = d / "proof.md"
+    if not proof.is_file():
+        add("B17", False, "no proof page: line proof %s" % d.name)
+    else:
+        m = re.search(r"^Fingerprint: (\w+)", proof.read_text(encoding="utf-8"), re.M)
+        cur = bool(m) and m.group(1) == fingerprint(root, d, kind)
+        add("B17", cur, "proof.md is current" if cur else "the build changed after the proof page: line proof %s" % d.name)
+        if cur:
+            add("B17", None, "read the proof page before the yes: %s" % (s.get("proof_page") or "out/proof/%s/proof-page.html" % d.name))
+    yb = s.get("yes", {}).get("B")
+    add("B3", True if yb else None, "Publish Approval on file (%s)" % yb["by"] if yb else
+        "the approver says yes: line approve %s B --by <name> --words \"...\"" % d.name)
+    return rows
+
+
+def print_gate(name, rows):
+    for rule, verdict, msg in rows:
+        print("%-6s %-6s %s" % (verdict, rule, msg))
+    fails = sum(v == "FAIL" for _, v, _ in rows)
+    print("%s: %s" % (name, "FAIL (%d)" % fails if fails else "PASS, with the PERSON lines for a person to read"))
+    return fails == 0
+
+
+# --- the mechanical check -----------------------------------------------------------------------
+# A script runs every check a script can run, before each review round. The reviewer keeps the
+# judgement. The file names the build's files by a fingerprint ("the draft read"): a change after the
+# check means the round waits for a new check (`--same` says so).
+
+def fingerprint(root, d, kind):
+    files = sorted(p for p in d.rglob("*") if p.is_file() and p.suffix in (".py", ".toml", ".csv"))
+    if kind == "play":
+        files += sorted((root / "decisions").glob("*.toml"))
+    h = hashlib.sha256()
+    for p in files:
+        h.update(str(p.relative_to(root)).encode() + b"\0" + p.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def quietly(fn, *args):
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            return bool(fn(*args))
+        except Exception:
+            return False
+
+
+def newest_file(d, stem):
+    found = sorted(d.glob(stem + "-*.json"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0))
+    return found[-1] if found else None
+
+
+def cmd_mechanical(root, name, same=False):
+    d, kind = build_dir(root, name)
+    fp = fingerprint(root, d, kind)
+    if same:
+        last = newest_file(d, "mechanical")
+        if not last:
+            die("no mechanical check yet: line mechanical %s" % name, 1)
+        m = json.loads(last.read_text())
+        ok = m["fingerprint"] == fp and m["result"] == "pass"
+        print("Mechanical: %s, %s" % (last.with_suffix(".md").name,
+                                      "draft read same" if m["fingerprint"] == fp else "the build changed after it: run line mechanical again"))
+        return 0 if ok else 1
+    rows = []
+    add = lambda check, ok, how: rows.append({"check": check, "result": "pass" if ok else "fail", "how": how})
+    if kind == "function":
+        fdef = K.function_def(root, name)
+        try:
+            K.step_code(fdef["step_path"])
+            add("step is plain ASCII and imports json, re and time only", True, "pinakit.step_code")
+        except K.KitError as e:
+            add("step is plain ASCII and imports json, re and time only", False, str(e))
+        add("every case in cases.csv is right", quietly(run_function_cases, root, name, None, True), "line run function %s" % name)
+        odd = [{}, {k: None for k in fdef["inputs"]}, {k: "\u00e9\u00e9 " * 40 for k in fdef["inputs"]}]
+        answers = []
+        for inp in odd:
+            try:
+                answers.append(K.run_function(root, name, inp).get("status"))
+            except Exception as e:
+                answers.append("RAISED %s" % type(e).__name__)
+        add("blank, missing and odd inputs answer a status", all(a and not str(a).startswith("RAISED") for a in answers),
+            "statuses: %s" % ", ".join(str(a) for a in answers))
+    else:
+        rows_csv, expected_csv = K.play_rows(root, name)
+        add("every golden row is right", quietly(run_play_rows, root, name, rows_csv, expected_csv),
+            "line run play %s, on %s" % (name, expected_csv.relative_to(root)))
+        hx = root / "holdout" / "job_changes.csv"
+        # The hidden rows are the Champion play's: a play with its own rows has none.
+        if hx.is_file() and expected_csv == root / "golden" / "expected.csv":
+            ok = quietly(run_play_rows, root, name, hx, root / "holdout" / "expected.csv")
+            add("the hidden rows are right (counts only, no row shown)", ok, "holdout/, run by the script")
+    add("the unit tests pass", subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
+                                              cwd=root, capture_output=True).returncode == 0, "python3 -m unittest")
+    c, err = contract(d)
+    add("the contract block parses", c is not None, err or "BUILD.md")
+    result = "pass" if all(r["result"] == "pass" for r in rows) else "fail"
+    n = 1 + max([int(re.sub(r"\D", "", p.stem) or 0) for p in d.glob("mechanical-*.json")] or [0])
+    data = {"round": n, "build": name, "fingerprint": fp, "result": result, "checks": rows,
+            "at": datetime.date.today().isoformat()}
+    (d / ("mechanical-%d.json" % n)).write_text(json.dumps(data, indent=2) + "\n")
+    md = ["# The mechanical check before review round %d: %s" % (n, name), "",
+          "| Check | Result | How |", "|---|---|---|"]
+    md += ["| %s | %s | %s |" % (r["check"], r["result"], r["how"]) for r in rows]
+    md += ["", "For the reviewer, the judgement: does each rule do what the spec sheet says? Is a case missing?",
+           "Is any word of the spec unclear? Does the build do anything the spec does not ask for?", "",
+           "Fingerprint: %s" % fp, "", "RESULT: %s" % result]
+    (d / ("mechanical-%d.md" % n)).write_text("\n".join(md) + "\n")
+    for r in rows:
+        print("%-5s %s" % (r["result"].upper(), r["check"]))
+    print("mechanical-%d.md: RESULT: %s%s" % (n, result, "" if result == "pass" else ". Fix each fail, then run it again; no review round starts before a pass"))
+    return 0 if result == "pass" else 1
+
+
+# --- the proof page (Pina Colada 0.29.0 and 0.31.0, lite) ------------------------------------------
+# One page to read before the Publish Approval: what the build does, the counts, what needs a second
+# look, the flow, the rows (expected and got) and at most two pictures. Made from the run files; the
+# pictures are optional. The reviewer never gets the page.
+
+PICTURES = ("canvas", "run")
+
+
+def proof_rows(root, d, kind):
+    """(row, expected, got offline, got in Clay) for each sample row or case."""
+    out = []
+    if kind == "play":
+        rows_csv, expected_csv = K.play_rows(root, d.name)
+        want = {r["event_id"]: r for r in K.read_csv(expected_csv)}
+        clay = {}
+        cf = root / "out" / ("%s-clay-run.csv" % d.name)
+        if cf.is_file():
+            clay = {r["event_id"]: "%s %s" % (r["status"], r["reason"]) for r in K.read_csv(cf)}
+        last = K.final_step(root, d.name)
+        for r in K.read_csv(rows_csv):
+            got = K.run_play(root, d.name, r)[last]
+            w = want.get(r["event_id"], {})
+            out.append((r["event_id"], "%s %s" % (w.get("expected_status", ""), w.get("expected_reason", "")),
+                        "%s %s" % (got.get("status"), got.get("reason")), clay.get(r["event_id"], "")))
+    else:
+        fdef = K.function_def(root, d.name)
+        for r in K.read_csv(d / "cases.csv"):
+            got = K.run_function(root, d.name, {k: v for k, v in r.items() if k in fdef["inputs"]})
+            out.append((r.get("case", ""), "%s %s" % (r.get("expect_status", ""), r.get("expect_reason", "")),
+                        "%s %s" % (got.get("status"), got.get("reason")), ""))
+    return out
+
+
+def play_toml_gaps(pdef):
+    """What play.toml still lacks for Clay to make the play: its name, step names, the status outputs."""
+    unnamed = [st["id"] for st in pdef.get("steps", []) if not str(st.get("name", "")).strip()]
+    last = pdef["steps"][-1] if pdef.get("steps") else {}
+    return ((["the play name"] if not str(pdef.get("name", "")).strip() else []) +
+            (["a name for step %s" % ", ".join(unnamed)] if unnamed else []) +
+            (["the outputs of the last step"] if last.get("kind") == "code" and not last.get("outputs") else []))
+
+
+def count_clay_right(rows):
+    """How many rows Clay got right. A row with no Clay answer yet ('') counts as not right."""
+    return sum(1 for _, e, _, cl in rows if cl and e.split() == cl.split())
+
+
+# The page speaks to a person: plain words, no finding code, file name or tool name, five items at most,
+# the most important first. The coded list goes to proof-detail.md, which the page never shows.
+LOOK_MAX = 5
+_CODE = re.compile(r"\b(?:[A-Z]{1,3}-?\d+[a-z]?)\b")
+_FILE = re.compile(r"[\w./-]*\w\.(?:md|csv|toml|py|html|json|yaml|txt)\b")
+_DIR = re.compile(r"(?<![\w/])([a-z][\w-]*)/(?=[\s,.;:)]|$)")
+_TOOL = re.compile(r"\b(?:line|pina-clay|clay|bin/\w+)\s+(?:run|check|proof|gate|mechanical|move|install|test|update|clean|status|approve)\b(?:\s+(?!in\b|on\b|to\b|and\b)[\w-]+){0,2}")
+
+
+def plain(text):
+    """One plain sentence: no code, file name, tool name, backtick or bold."""
+    gone = "\x00"  # marks a removed bit, so only a word left hanging before it goes too
+    t = re.sub(r"`([^`]*)`", lambda m: gone if any(p.search(m.group(1)) for p in (_TOOL, _FILE, _CODE)) else m.group(1),
+               str(text)).replace("**", "")
+    t = _DIR.sub(lambda m: "the " + m.group(1).replace("_", " "), t)
+    for pat in (_TOOL, _FILE, _CODE):
+        t = pat.sub(gone, t)
+    t = re.sub(r"\(\s*[\x00,;\s]*\)", gone, t)
+    t = re.sub(r"\b(?:in|from|see|read|to|at)\s*(?:\x00[\s,]*)+(?=[.;]|$)", "", t, flags=re.I)
+    t = t.replace(gone, "")
+    t = re.sub(r"(?<=[.?!])\.", "", re.sub(r"\s+(?=[,.;:)])", "", t))
+    t = re.sub(r"\s{2,}", " ", t).strip(" ,;:")
+    return (t[:1].upper() + t[1:]) if t else ""
+
+
+def plain_look(rows, right, asserts, bodies, kept, person):
+    """What the person should look at before the yes, most important first, LOOK_MAX at most."""
+    look = []
+    if right < len(rows):
+        look.append("%d of %d sample rows give the wrong answer." % (len(rows) - right, len(rows)))
+    for a in asserts:
+        if a.get("result") != "passed":
+            look.append("Not proven yet: %s." % plain(a.get("claim", "")).rstrip("."))
+    for q in re.findall(r"^\d+\. (.+)$", bodies.get("What you must review", ""), re.M):
+        look.append("Your call: %s" % plain(q))
+    for r in re.findall(r"^\d+\. (.+)$", bodies.get("Risks", ""), re.M):
+        look.append("Risk: %s" % plain(r))
+    if kept:
+        look.append(("The blind reviewer raised one point that we left as it is, with a reason. Ask Claude to explain it."
+                     if len(kept) == 1 else "The blind reviewer raised %d points that we left as they are, each with a "
+                     "reason. Ask Claude to explain any of them." % len(kept)))
+    if any(rule == "B16" for rule, _ in person):
+        look.append("Some fixes came after the last blind review, so only the script checked them.")
+    if any(rule == "B2" for rule, _ in person):
+        look.append("Some checks were not run, each with a reason. Ask Claude which ones.")
+    return [x for x in look if x.strip()][:LOOK_MAX]
+
+
+def rule_gaps(c):
+    """What the [[rules]] of a play's contract still lack for the spec page."""
+    rules = c.get("rules", [])
+    if not rules:
+        return "no [[rules]] entry (value, means, tone)"
+    bad = [r.get("value", "?") for r in rules if not str(r.get("value", "")).strip()
+           or not str(r.get("means", "")).strip() or str(r.get("value", "")).startswith("(")
+           or str(r.get("means", "")).startswith("(") or r.get("tone", "") not in ("", "out", "ok")]
+    return ("not filled in: %s" % ", ".join(bad)) if bad else ""
+
+
+def build_name(root, d, kind):
+    """The name a person reads: play.toml or function.toml name, else the spec sheet title."""
+    try:
+        n = (K.play_def(root, d.name) if kind == "play" else K.function_def(root, d.name)).get("name", "")
+    except Exception:
+        n = ""
+    if not str(n).strip():
+        m = re.search(r"^# (.+?)(?:: the spec sheet)?$", (d / "BUILD.md").read_text(encoding="utf-8"), re.M)
+        n = m.group(1) if m else d.name.replace("_", " ").capitalize()
+    return str(n).strip()
+
+
+def made_up_note(root):
+    """The note for the top right corner, when the kit's company is made up."""
+    f = root / "COMPANY.md"
+    if f.is_file():
+        m = re.search(r"^(\w[\w ]*?) is a made up company", f.read_text(encoding="utf-8"), re.M)
+        if m:
+            return "%s is a made up company, and every name is made up." % m.group(1)
+    return ""
+
+
+def flow_steps(bodies):
+    """(title, text) for each step of How it flows, in plain words."""
+    out = []
+    for x in re.findall(r"^\d+\. (.+)$", bodies.get("How it flows", ""), re.M):
+        x = plain(x)
+        title, _, text = x.partition(": ")
+        if not text:
+            title, text = x, ""
+        out.append((title.rstrip("."), (text[:1].upper() + text[1:]) if text else ""))
+    return out
+
+
+def status_tally(root, d, kind):
+    """(status, count) of the sample answers, counted from the files."""
+    import collections
+    if kind == "play":
+        f, col = K.play_rows(root, d.name)[1], "expected_status"
+        if f.parent != d and d.name != "champion":
+            return []  # an own play with no rows of its own yet: not the Champion rows
+    else:
+        f, col = d / "cases.csv", "expect_status"
+    if not f.is_file():
+        return []
+    n = collections.Counter(r.get(col, "") for r in K.read_csv(f) if r.get(col))
+    order = ["moved", "ok", "review", "skip", "out", "error"]
+    return [(k, n[k]) for k in sorted(n, key=lambda k: (order.index(k) if k in order else 99, k))]
+
+
+def credits_line(c):
+    cr = c.get("credits", {})
+    data, action = cr.get("data", 0), cr.get("action", 0)
+    return ("It costs 0 credits a run." if not data and not action
+            else "It costs %s data credits and %s actions a run." % (data, action))
+
+
+def open_once(d, s, key, page):
+    """Open a page in the browser once a build; after that, the person refreshes its tab."""
+    if s.get(key):
+        print("the page is open already: refresh its browser tab (one tab a build)")
+        return
+    opener = "open" if sys.platform == "darwin" else ("start" if sys.platform == "win32" else "xdg-open")
+    if os.environ.get("PINA_NO_BROWSER") != "1":
+        subprocess.run([opener, str(page)], check=False, shell=sys.platform == "win32")
+    s[key] = True
+    save(d, s)
+    print("opened %s" % page)
+
+
+def cmd_spec(root, name, want_open=False):
+    """The spec page: the one page the person reads before the Spec Approval, in the talk's look."""
+    d, kind = build_dir(root, name)
+    s = state(d)
+    c, err = contract(d)
+    if c is None:
+        die(err, 1)
+    names, extra = human_part((d / "BUILD.md").read_text(encoding="utf-8"))
+    if names is None:
+        die("the spec sheet needs the heading '%s' once" % AGENT_HEADING, 1)
+    bodies = extra[0]
+    title = build_name(root, d, kind)
+    what = plain(" ".join(bodies.get("What it does", "").split()))
+    rules = [(plain(r.get("value", "")), plain(r.get("means", "")), r.get("tone", ""))
+             for r in c.get("rules", []) if str(r.get("value", "")).strip() and not str(r.get("value")).startswith("(")]
+    checks = [plain(a.get("claim", "")) for a in c.get("assertions", [])]
+    nots = [plain(x) for x in re.findall(r"^\s*[-*] (.+)$", bodies.get("What it does not do", ""), re.M)]
+    review = [plain(x) for x in re.findall(r"^\d+\. (.+)$", bodies.get("What you must review", ""), re.M)]
+    risks = [plain(x) for x in re.findall(r"^\d+\. (.+)$", bodies.get("Risks", ""), re.M)]
+    thing = "play" if kind == "play" else "function"
+    b = P.Brand(root)
+    h = [P.head("%s, the spec" % title, b),
+         P.top("The spec, the one page I say yes to", title, what, made_up_note(root), b, "clay-tools"),
+         P.flow(flow_steps(bodies)),
+         "<div class=\"cols\">",
+         P.box("The rule values, each one decided with the client", rules, "val") or
+         P.box("The rule values", ["Read from the decisions, as they are."], "eye"),
+         P.box("The success checks, written before the build", checks, "check",
+               extra=P.tally(status_tally(root, d, kind))),
+         P.yes_box("The yes", "Is this the %s you want? Say yes in your own words." % thing,
+                   ["Nothing gets built before this yes. A second yes comes before the %s goes live." % thing,
+                    credits_line(c)]),
+         "</div>\n<div class=\"two\">",
+         P.box("What it does not do", nots, "no"),
+         P.box("What you must review before your yes", review + ["Risk: " + r for r in risks], "eye"),
+         "</div>\n",
+         P.tail("Made from the spec sheet, in everyday words. The spec sheet also has a part for the agent, "
+                "which is not shown here.", b)]
+    pdir = root / "out" / "spec" / name
+    pdir.mkdir(parents=True, exist_ok=True)
+    page = pdir / "spec-page.html"
+    page.write_text("".join(h), encoding="utf-8")
+    print("out/spec/%s/spec-page.html written: %d steps, %d rule values, %d success checks"
+          % (name, len(flow_steps(bodies)), len(rules), len(checks)))
+    if want_open:
+        open_once(d, s, "spec_opened", page)
+    return 0
+
+
+def mark_duplicates(rows, key):
+    """A play sees one row at a time; this step looks across the rows. The first row of a key is the
+    keeper, a later row with the same key is a duplicate (of that keeper's row), a blank key is no key."""
+    seen, out = {}, []
+    for i, r in enumerate(rows, 1):
+        k = " ".join(str(r.get(key) or "").lower().split())
+        rid = r.get("event_id") or r.get("id") or str(i)
+        if not k:
+            mark, of = "no key", ""
+        elif k in seen:
+            mark, of = "duplicate", seen[k]
+        else:
+            seen[k], mark, of = rid, "keeper", ""
+        out.append(dict(r, dup_mark=mark, dup_of=of))
+    return out
+
+
+def cmd_duplicates(root, path, key):
+    src = Path(path) if Path(path).is_absolute() else root / path
+    rows = K.read_csv(src)
+    if not rows:
+        die("no rows in %s" % path, 1)
+    if key not in rows[0]:
+        die("no column %r in %s: the columns are %s" % (key, path, ", ".join(rows[0])), 1)
+    out = mark_duplicates(rows, key)
+    dest = root / "out" / ("%s-duplicates.csv" % src.stem)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with open(dest, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(out[0].keys()))
+        w.writeheader()
+        w.writerows(out)
+    n = {m: sum(1 for r in out if r["dup_mark"] == m) for m in ("keeper", "duplicate", "no key")}
+    print("%d rows: %d keeper, %d duplicate, %d no key. Written to out/%s (0 credits)."
+          % (len(out), n["keeper"], n["duplicate"], n["no key"], dest.name))
+    return 0
+
+
+def cmd_proof(root, name, link=None, want_open=False):
+    d, kind = build_dir(root, name)
+    s = state(d)
+    if link:
+        s["proof_page"] = link
+        save(d, s)
+        print("proof page link recorded: %s" % link)
+        return 0
+    c, err = contract(d)
+    if c is None:
+        die(err, 1)
+    names, extra = human_part((d / "BUILD.md").read_text(encoding="utf-8"))
+    bodies = extra[0] if names else {}
+    asserts = c.get("assertions", [])
+    passed = [a for a in asserts if a.get("result") == "passed"]
+    mech = newest_file(d, "mechanical")
+    mres = json.loads(mech.read_text())["result"] if mech else "not run"
+    reviews = sorted(d.glob("review-*.md"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0))
+    fixed, kept = [], []
+    for b in d.glob("build-*.md"):
+        for f, how, why in re.findall(r"^\|\s*(F\d+)\s*\|\s*(fixed|kept)\b[:.,]?\s*(.*?)\s*\|", b.read_text(encoding="utf-8"), re.M):
+            (fixed if how == "fixed" else kept).append((f, why))
+    rows = proof_rows(root, d, kind)
+    right = sum(e.split() == g.split() for _, e, g, _ in rows)
+    clay_right = count_clay_right(rows)
+    has_clay = any(cl for *_, cl in rows)
+    person = [(rule, msg) for rule, verdict, msg in gate_b(root, d, kind, s)
+              if verdict == "PERSON" and rule not in ("B3", "B17")]
+    detail = ["%s is %s: %s" % (a["id"], a.get("result", "unverified"), a.get("reason") or a.get("claim"))
+              for a in asserts if a.get("result") != "passed"]
+    detail += ["%s kept: %s" % (f, why) for f, why in kept]
+    detail += ["%s: %s" % rm for rm in person]
+    look = plain_look(rows, right, asserts, bodies, kept, person)
+    pdir = root / "out" / "proof" / name
+    pdir.mkdir(parents=True, exist_ok=True)
+    pics = [p for p in sorted(pdir.glob("*.png")) if p.stem in PICTURES]
+    extra_pics = [p.name for p in pdir.glob("*.png") if p.stem not in PICTURES]
+    if extra_pics:
+        die("two pictures at most (canvas.png, run.png); prove the rest from the run files: %s" % extra_pics, 1)
+    fp = fingerprint(root, d, kind)
+    what = " ".join(bodies.get("What it does", "").split())
+    counts = [("Success checks passed", "%d of %d" % (len(passed), len(asserts))),
+              ("Mechanical check", mres), ("Blind review", "%d review round(s), %d fixed, %d kept" % (len(reviews), len(fixed), len(kept))),
+              ("Rows right offline", "%d of %d" % (right, len(rows))),
+              ("Rows right in Clay", "%d of %d" % (clay_right, len(rows)) if has_clay else "not run yet (after the Publish Approval)"),
+              ("Credits a run", "data %s, action %s" % (c.get("credits", {}).get("data"), c.get("credits", {}).get("action")))]
+    md = ["# The proof page: %s" % name, "", what, "", "| What | Result |", "|---|---|"]
+    md += ["| %s | %s |" % kv for kv in counts]
+    md += ["", "## Take a look at these", ""] + (["%d. %s" % (n, x) for n, x in enumerate(look, 1)] or ["Nothing needs a second look."])
+    md += ["", "Pictures: %s" % (", ".join(p.name for p in pics) or "none, from the run files"), "", "Fingerprint: %s" % fp]
+    (d / "proof.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (d / "proof-detail.md").write_text("# The proof detail: %s\n\nFor the builder, not the page: each item with its code.\n\n%s\n"
+                                       % (name, "\n".join("- " + x for x in detail) or "Nothing."), encoding="utf-8")
+    thing = "play" if kind == "play" else "function"
+    tiles = [("%d of %d" % (len(passed), len(asserts)), "success checks passed", "ok" if len(passed) == len(asserts) else "bad"),
+             ("%d of %d" % (right, len(rows)), "sample rows right, on this laptop", "ok" if right == len(rows) else "bad"),
+             (("%d of %d" % (clay_right, len(rows))) if has_clay else "Not yet",
+              "rows right in Clay" if has_clay else "rows in Clay: after the second yes",
+              ("ok" if clay_right == len(rows) else "bad") if has_clay else ""),
+             ("%d" % len(reviews), "blind review %s: %d fixed, %d kept" % ("round" if len(reviews) == 1 else "rounds",
+                                                                    len(fixed), len(kept)), ""),
+             (credits_line(c).replace("It costs ", "").replace(" a run.", ""), "a run", "")]
+    b = P.Brand(root)
+    h = [P.head("%s, the proof" % build_name(root, d, kind), b),
+         P.top("The proof, the one page I read before the second yes", build_name(root, d, kind), plain(what),
+               made_up_note(root), b, "clay-stars"),
+         P.stats(tiles),
+         P.flow(flow_steps(bodies)),
+         "<div class=\"two\">",
+         P.box("Take a look at these", look or ["Nothing needs a second look."], "eye"),
+         P.yes_box("The second yes", "Is the %s ready to go into Clay? Say yes in your own words, and name the %s."
+                   % (thing, thing),
+                   ["Then it goes into your own Clay workspace. You name that workspace first.", credits_line(c)]),
+         "</div>\n"]
+    for pic in pics:
+        h += ["<section class=\"box\" style=\"margin-top:22px\"><h2>%s</h2><img src=\"%s\" alt=\"%s\"></section>"
+              % ("The canvas in Clay" if pic.stem == "canvas" else "One finished run", P.esc(pic.name), P.esc(pic.stem))]
+    h += ["<details><summary>Every sample row: the answer we wrote down, and what the %s gave</summary>"
+          "<table><tr><th>Row</th><th>Written down</th><th>On this laptop</th>%s</tr>"
+          % (thing, "<th>In Clay</th>" if has_clay else "")]
+    for r, e, g, cl in rows:
+        h += ["<tr><td>%s</td><td>%s</td><td class=\"%s\">%s</td>%s</tr>" % (
+            P.esc(r), P.esc(e), "ok" if e.split() == g.split() else "bad", P.esc(g),
+            "<td>%s</td>" % P.esc(cl) if has_clay else "")]
+    h += ["</table></details>\n", P.tail("Made from the build's own files. Fingerprint %s." % fp, b)]
+    (pdir / "proof-page.html").write_text("".join(h), encoding="utf-8")
+    print("proof.md and out/proof/%s/proof-page.html written: %d of %d rows right offline, %d item(s) to look at"
+          % (name, right, len(rows), len(look)))
+    if want_open:
+        open_once(d, s, "proof_opened", pdir / "proof-page.html")
+    return 0 if right == len(rows) else 1
+
+
+# --- state commands -----------------------------------------------------------------------------
+
+def cmd_status(root, name=None):
+    builds = []
+    for kind in ("functions", "plays"):
+        base = root / kind
+        if base.is_dir():
+            builds += [p for p in sorted(base.iterdir()) if (p / "BUILD.md").is_file()]
+    for d in builds:
+        if name and d.name != name:
+            continue
+        s = state(d)
+        c, _ = contract(d)
+        if c and c.get("shipped"):
+            live = [o for o in s.get("objects", []) if not o.get("removed")]
+            print("%-20s %-36s %s" % (d.name, "Ready: a kit building block",
+                                      "%d object(s) in Clay" % len(live) if live else "tested offline and in Clay"))
+            continue
+        yes = ", ".join("%s by %s" % (k, v["by"]) for k, v in sorted(s.get("yes", {}).items())) or "no yes yet"
+        where = in_clay(root, d)
+        if where and {"A", "B"} <= set(s.get("yes", {})) and s["station"] in ("publish", "close"):
+            print("%-20s %-36s %s" % (d.name, "Live in Clay (workspace %s)" % where[0], yes))
+            print("%-20s %s" % ("", where[1]))
+            continue
+        print("%-20s %-36s %s" % (d.name, PLAIN.get(s["station"], s["station"]), yes))
+
+
+def in_clay(root, d):
+    """(workspace, link) when pina-clay made this build in Clay (.pina/state.json), else None."""
+    f = root / ".pina" / "state.json"
+    if not f.is_file():
+        return None
+    try:
+        st = json.loads(f.read_text())
+    except ValueError:
+        return None
+    rec = (st.get("plays") or {}).get(d.name) or (st.get("functions") or {}).get(d.name) or {}
+    wid = rec.get("workflow") or (rec.get("bench") if rec.get("function") else None)
+    if not wid or not st.get("workspace"):
+        return None
+    return st["workspace"], "https://app.clay.com/workspaces/%s/terracotta/tc-workflows/%s" % (st["workspace"], wid)
+
+
+def cmd_approve(root, name, gate, by, words):
+    d, kind = build_dir(root, name)
+    s = state(d)
+    if not by or not words:
+        die("a yes needs the person's name (--by) and their own words (--words)")
+    rows = gate_a(root, d, kind, s) if gate == "A" else gate_b(root, d, kind, s)
+    if any(v == "FAIL" and r != "B3" for r, v, _ in rows):
+        print_gate("Gate " + gate, rows)
+        die("fix the FAIL lines before the yes", 1)
+    if gate == "B" and not names_build(words, d.name, build_name(root, d, kind)):
+        die("a publish yes says what goes live: the person's words must name the %s (\"%s\"), as in "
+            "\"yes, publish the %s\". Ask again; nothing recorded." % (kind, build_name(root, d, kind),
+                                                                 build_name(root, d, kind)), 1)
+    c, _ = contract(d)
+    s.setdefault("yes", {})[gate] = {"by": by, "words": words, "at": datetime.date.today().isoformat(),
+                                     "claims": claims_hash(c)}
+    if gate == "B":
+        s["yes"]["B"]["fingerprint"] = fingerprint(root, d, kind)
+    save(d, s)
+    print("recorded: %s says yes at Gate %s: \"%s\"" % (by, gate, words))
+
+
+GENERIC = {"play", "the", "a", "an", "function", "check", "clean", "of", "and", "for", "to", "in"}
+
+
+def names_build(words, bid, name):
+    """Do the person's words name the build: its id, its whole name, or a word of the name that is not generic?"""
+    w = " %s " % re.sub(r"[^a-z0-9]+", " ", str(words).lower())
+    keys = {bid.replace("_", " "), re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()}
+    keys |= {x for x in re.findall(r"[a-z0-9]+", name.lower()) if x not in GENERIC and len(x) > 2}
+    return any(k and " %s " % k in w for k in keys)
+
+
+def cmd_move(root, name, to):
+    d, kind = build_dir(root, name)
+    s = state(d)
+    if to not in STATIONS:
+        die("stations: " + ", ".join(STATIONS))
+    if STATIONS.index(to) > STATIONS.index(s["station"]) + 1:
+        die("one station at a time: %s comes next" % STATIONS[STATIONS.index(s["station"]) + 1])
+    if to == "build" and "A" not in s.get("yes", {}):
+        die("the build waits for the Spec Approval (line gate A, then line approve %s A)" % name, 1)
+    if to == "verify" and not cmd_check(root):
+        die("the script check failed: fix it, then move again", 1)
+    if to == "close" and not approved(root, d, kind, s):
+        die("the publish waits for a Publish Approval of these very files (line gate B, then line approve %s B)" % name, 1)
+    if to == "done" and [o for o in s.get("objects", []) if not o.get("removed")]:
+        die("the clean is not done: line clean %s" % name, 1)
+    s["station"] = to
+    save(d, s)
+    print("%s: %s" % (name, PLAIN[to]))
+
+
+def approved(root, d, kind, s):
+    """A kit building block, or a yes B given to the files as they are now."""
+    c, _ = contract(d)
+    if c and c.get("shipped"):
+        return True
+    yb = s.get("yes", {}).get("B")
+    return bool(yb) and yb.get("fingerprint") == fingerprint(root, d, kind)
+
+
+def cmd_approved(root, name):
+    d, kind = build_dir(root, name)
+    if approved(root, d, kind, state(d)):
+        print("%s: approved for Clay" % name)
+        return 0
+    print("%s: no Publish Approval of these files. Run line gate B %s, then line approve %s B." % (name, name, name))
+    return 1
+
+
+def cmd_record(root, name, cid, note, removed=False):
+    d, _ = build_dir(root, name)
+    s = state(d)
+    objs = s.setdefault("objects", [])
+    hit = [o for o in objs if o["id"] == cid]
+    if hit:
+        hit[0]["removed"] = removed or hit[0].get("removed", False)
+    else:
+        objs.append({"id": cid, "note": note, "removed": removed})
+    save(d, s)
+    print("%s %s: %s" % ("removed" if removed else "recorded", cid, note))
+
+
+def cmd_clean(root, name):
+    d, _ = build_dir(root, name)
+    left = [o for o in state(d).get("objects", []) if not o.get("removed")]
+    for o in left:
+        print("  remove %s  (%s)" % (o["id"], o["note"]))
+    print("%d object(s) to remove. pina-clay clean removes them in Clay and marks them here." % len(left))
+
+
+def main(a):
+    if not a or a[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    try:
+        root = K.find_root()
+        cmd = a[0]
+        opt = lambda flag: a[a.index(flag) + 1] if flag in a and a.index(flag) + 1 < len(a) else None
+        if cmd == "check":
+            return 0 if cmd_check(root) else 1
+        if cmd == "run" and len(a) >= 3 and a[1] == "function":
+            return 0 if run_function_cases(root, a[2], opt("--cases")) else 1
+        if cmd == "run" and len(a) >= 3 and a[1] == "play":
+            return 0 if run_play_rows(root, a[2], opt("--rows") or K.play_rows(root, a[2])[0],
+                                      opt("--expected") or (None if opt("--rows") else K.play_rows(root, a[2])[1]),
+                                      opt("--out")) else 1
+        if cmd == "new" and len(a) == 3 and a[1] in ("function", "play"):
+            cmd_new(root, a[1], a[2])
+            return 0
+        if cmd == "status":
+            cmd_status(root, a[1] if len(a) > 1 else None)
+            return 0
+        if cmd == "gate" and len(a) == 3 and a[1] in ("A", "B"):
+            d, kind = build_dir(root, a[2])
+            s = state(d)
+            rows = gate_a(root, d, kind, s) if a[1] == "A" else gate_b(root, d, kind, s)
+            return 0 if print_gate("Gate " + a[1], rows) else 1
+        if cmd == "approve" and len(a) >= 3 and a[2] in ("A", "B"):
+            cmd_approve(root, a[1], a[2], opt("--by"), opt("--words"))
+            return 0
+        if cmd == "mechanical" and len(a) >= 2:
+            return cmd_mechanical(root, a[1], "--same" in a)
+        if cmd == "move" and len(a) == 3:
+            cmd_move(root, a[1], a[2])
+            return 0
+        if cmd == "approved" and len(a) == 2:
+            return cmd_approved(root, a[1])
+        if cmd == "record" and len(a) >= 3:
+            cmd_record(root, a[1], a[2], opt("--note") or "", "--removed" in a)
+            return 0
+        if cmd == "duplicates" and len(a) >= 2 and opt("--key"):
+            return cmd_duplicates(root, a[1], opt("--key"))
+        if cmd == "spec" and len(a) >= 2:
+            return cmd_spec(root, a[1], "--open" in a)
+        if cmd == "proof" and len(a) >= 2:
+            return cmd_proof(root, a[1], opt("--page"), "--open" in a)
+        if cmd == "clean" and len(a) == 2:
+            cmd_clean(root, a[1])
+            return 0
+    except K.KitError as e:
+        die("line: %s" % e)
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,41 @@
+account_id,company_name,domain,segment,employees,country,industry,owner,plan,customer_since
+A-001,Brightforge Logistics,brightforge.example,Mid-market,640,ES,Transportation & Logistics,Lucía Navarro,Core,2024-03-01
+A-002,Halden Robotics,halden.example,Upper mid-market,1150,FR,Industrial Automation,Hugo Lambert,Plus,2023-11-15
+A-003,Mareta Hoteles,mareta.example,Upper mid-market,2300,ES,Hospitality,Lucía Navarro,Plus,2024-06-10
+A-004,Nordvik Freight,nordvik.example,Mid-market,950,DE,Transportation & Logistics,Jonas Keller,Core,2023-05-20
+A-005,Cresta Pharma,cresta.example,Upper mid-market,1800,IT,Pharmaceuticals,Hugo Lambert,Plus,2024-01-08
+A-006,Talvik Systems,talvik.example,Mid-market,420,DE,Software,Jonas Keller,Plus,2023-02-14
+A-007,Quellwerk,quellwerk.example,Upper mid-market,3100,DE,Utilities,Jonas Keller,Plus,2024-09-01
+A-008,Fenwick Retail,fenwick.example,Upper mid-market,2700,GB,Retail,Priya Malhotra,Plus,2024-04-22
+A-009,Velada Seguros,velada.example,Mid-market,860,ES,Insurance,Lucía Navarro,Plus,2023-10-03
+A-010,Corrib Analytics,corrib.example,Mid-market,310,IE,Software,Priya Malhotra,Core,2024-02-12
+A-011,Alcora Ceramics,alcora.example,Mid-market,530,ES,Manufacturing,Lucía Navarro,Core,2023-07-19
+A-012,Brisa Telecom,brisa.example,Upper mid-market,1400,PT,Telecommunications,Lucía Navarro,Plus,2024-05-27
+A-013,Kestrel Insurance,kestrel.example,Upper mid-market,1650,GB,Insurance,Priya Malhotra,Plus,2023-09-11
+A-014,Saltmarsh Foods,saltmarsh.example,Mid-market,720,GB,Food & Beverages,Priya Malhotra,Core,2024-08-05
+A-015,Vetra Design,vetra.example,Mid-market,260,IT,Design,Hugo Lambert,Plus,2024-03-18
+A-016,Polder Bikes,polder.example,Mid-market,380,NL,Consumer Goods,Jonas Keller,Core,2023-12-01
+A-017,Ferrand Cosmetics,ferrand.example,Upper mid-market,1250,FR,Cosmetics,Hugo Lambert,Plus,2024-07-07
+A-018,Alpenrad,alpenrad.example,Mid-market,590,DE,Consumer Goods,Jonas Keller,Plus,2023-06-26
+A-019,Duinland Energy,duinland.example,Upper mid-market,2050,NL,Renewable Energy,Jonas Keller,Plus,2024-10-14
+A-020,Scheldt Chemicals,scheldt.example,Upper mid-market,3400,BE,Chemicals,Hugo Lambert,Plus,2024-01-29
+A-021,Tejomar Cargo,tejomar.example,Mid-market,470,PT,Transportation & Logistics,Lucía Navarro,Plus,2025-02-03
+A-022,Oriola Vinos,oriola.example,Mid-market,290,ES,Food & Beverages,Lucía Navarro,Core,2024-11-18
+A-023,Sierralta Obras,sierralta.example,Upper mid-market,1320,ES,Construction,Lucía Navarro,Plus,2025-04-07
+A-024,Garonnelle Aero,garonnelle.example,Upper mid-market,2600,FR,Aerospace,Hugo Lambert,Plus,2023-08-21
+A-025,Lumivert Optique,lumivert.example,Mid-market,340,FR,Retail,Hugo Lambert,Core,2025-01-13
+A-026,Ardenvale Papier,ardenvale.example,Mid-market,880,BE,Paper & Packaging,Hugo Lambert,Core,2024-06-24
+A-027,Hafenblick Medien,hafenblick.example,Mid-market,410,DE,Media,Jonas Keller,Plus,2025-03-10
+A-028,Westerhold Pumpen,westerhold.example,Upper mid-market,1700,DE,Industrial Automation,Jonas Keller,Plus,2023-04-17
+A-029,Zeewind Logistiek,zeewind.example,Mid-market,760,NL,Transportation & Logistics,Jonas Keller,Core,2024-09-30
+A-030,Grachtwerk Software,grachtwerk.example,Mid-market,230,NL,Software,Jonas Keller,Plus,2025-05-19
+A-031,Lagunetta Vetri,lagunetta.example,Mid-market,520,IT,Manufacturing,Hugo Lambert,Core,2024-02-26
+A-032,Dolomira Sport,dolomira.example,Upper mid-market,1080,IT,Consumer Goods,Hugo Lambert,Plus,2025-06-02
+A-033,Wrenfield Software,wrenfield.example,Mid-market,450,GB,Software,Priya Malhotra,Plus,2023-10-30
+A-034,Pembrock Outdoor,pembrock.example,Mid-market,980,GB,Retail,Priya Malhotra,Core,2024-12-09
+A-035,Larkmoor Health,larkmoor.example,Upper mid-market,4200,GB,Hospital & Health Care,Priya Malhotra,Plus,2025-01-27
+A-036,Liffeyworks,liffeyworks.example,Mid-market,270,IE,Software,Priya Malhotra,Plus,2025-03-24
+A-037,Barrowdale Foods,barrowdale.example,Mid-market,610,IE,Food & Beverages,Priya Malhotra,Core,2024-07-15
+A-038,Valmonte Seguros,valmonte.example,Upper mid-market,2900,ES,Insurance,Lucía Navarro,Plus,2023-03-06
+A-039,Escaut Mobilier,escaut.example,Mid-market,330,BE,Furniture,Hugo Lambert,Plus,2025-07-21
+A-040,Ostwind Bau,ostwind.example,Upper mid-market,2250,DE,Construction,Jonas Keller,Plus,2024-04-08

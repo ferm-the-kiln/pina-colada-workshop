@@ -1,0 +1,31 @@
+# What the play writes, and the message to the owner. Tallywise is made up.
+
+[[rulings]]
+id = "handoff-no-crm-writes"
+rule = "The play writes nothing in the CRM. The rep adds the new contact by hand."
+key = "play_writes_crm"
+value = false
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [21:08]: \"Nothing in the CRM. The rep adds the new contact by hand. The play only tells them.\""
+
+[[rulings]]
+id = "handoff-channel"
+rule = "The play tells the owner with a Slack DM."
+key = "channel"
+value = "slack_dm"
+status = "final"
+who = "Tomás Gil, RevOps lead"
+date = "2026-10-14"
+source = "Kickoff call [21:30]: \"A Slack DM to the owner. Short.\""
+
+[[rulings]]
+id = "handoff-message"
+rule = "The DM says who it is, where they were a customer, the new job, and ends with a question."
+key = "message_template"
+value = "Hi {owner_first_name}, {full_name} bought Tallywise at {previous_company_name}. They just started as {new_title} at {new_company_name}, which fits our ICP. Do you want to reach out this week?"
+status = "final"
+who = "Tomás Gil, RevOps lead, and Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [21:30] and [22:05]: \"Who it is, where they were a customer, the new job.\" \"And end it with a question, so the rep answers.\""

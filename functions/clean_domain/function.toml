@@ -1,0 +1,16 @@
+# The definition of one Clay function. The set-up (pina-clay install) creates it from this file.
+name = "Clean Domain"
+job = "Give the root domain of one website, domain or email value"
+step = "step.py"
+credits_per_call = { data = 0, action = 0 }
+dry_run = "none: it writes nothing"
+
+[inputs.value]
+type = "string"
+description = "A website, a bare domain or an email"
+
+[outputs]
+status = "ok, skip, review or error"
+reason = "one reason code (see step.py)"
+clean_domain = "the root domain, or blank"
+kind = "website or email"

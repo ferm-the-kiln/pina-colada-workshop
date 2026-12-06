@@ -1,0 +1,21 @@
+# The definition of one Clay function. The set-up (pina-clay install) creates it from this file.
+name = "Clean LinkedIn URL"
+job = "Give one LinkedIn profile or company URL in one fixed form"
+step = "step.py"
+credits_per_call = { data = 0, action = 0 }
+dry_run = "none: it writes nothing"
+
+[inputs.url]
+type = "string"
+description = "A LinkedIn URL as written anywhere"
+
+[inputs.host]
+type = "string"
+description = "The LinkedIn host. Blank means linkedin.com; the workshop rows use linkedin.example"
+
+[outputs]
+status = "ok, skip, review or error"
+reason = "one reason code (see step.py)"
+clean_url = "https://www.<host>/in/<slug> or /company/<slug>"
+kind = "person or company"
+slug = "the part after /in/ or /company/"

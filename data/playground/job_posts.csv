@@ -1,0 +1,21 @@
+post_id,account_id,company_name,company_domain,job_title,country,posted_on,url
+JP-001,A-003,Mareta Hoteles,mareta.example,Financial Controller,ES,2026-11-12,https://jobs.example/mareta/financial-controller
+JP-002,A-003,Mareta Hoteles,mareta.example,Accounts Payable Specialist,ES,2026-11-20,https://jobs.example/mareta/accounts-payable-specialist
+JP-003,A-008,Fenwick Retail,fenwick.example,Head of Finance Operations,GB,2026-11-04,https://jobs.example/fenwick/head-of-finance-operations
+JP-004,A-008,Fenwick Retail,fenwick.example,Store Manager,GB,2026-11-18,https://jobs.example/fenwick/store-manager
+JP-005,A-007,Quellwerk,quellwerk.example,Accounts Payable Manager,DE,2026-10-29,https://jobs.example/quellwerk/accounts-payable-manager
+JP-006,A-020,Scheldt Chemicals,scheldt.example,Finance Director,BE,2026-11-25,https://jobs.example/scheldt/finance-director
+JP-007,A-038,Valmonte Seguros,valmonte.example,Responsable de Cuentas a Pagar,ES,2026-11-02,https://jobs.example/valmonte/responsable-de-cuentas-a-pagar
+JP-008,A-028,Westerhold Pumpen,westerhold.example,Leiter Rechnungswesen,DE,2026-11-16,https://jobs.example/westerhold/leiter-rechnungswesen
+JP-009,A-028,Westerhold Pumpen,westerhold.example,Werkstudent Buchhaltung,DE,2026-11-16,https://jobs.example/westerhold/werkstudent-buchhaltung
+JP-010,A-035,Larkmoor Health,larkmoor.example,Accounts Payable Clerk,GB,2026-11-23,https://jobs.example/larkmoor/accounts-payable-clerk
+JP-011,A-035,Larkmoor Health,larkmoor.example,Ward Nurse,GB,2026-11-23,https://jobs.example/larkmoor/ward-nurse
+JP-012,A-019,Duinland Energy,duinland.example,Controller,NL,2026-10-21,https://jobs.example/duinland/controller
+JP-013,A-024,Garonnelle Aero,garonnelle.example,Contrôleur de Gestion,FR,2026-11-08,https://jobs.example/garonnelle/controleur-de-gestion
+JP-014,A-040,Ostwind Bau,ostwind.example,Head of Finance,DE,2026-11-27,https://jobs.example/ostwind/head-of-finance
+JP-015,A-032,Dolomira Sport,dolomira.example,Responsabile Amministrazione,IT,2026-11-11,https://jobs.example/dolomira/responsabile-amministrazione
+JP-016,A-033,Wrenfield Software,wrenfield.example,Software Engineer,GB,2026-11-19,https://jobs.example/wrenfield/software-engineer
+JP-017,A-012,Brisa Telecom,brisa.example,Finance Manager,PT,2026-09-30,https://jobs.example/brisa/finance-manager
+JP-018,A-021,Tejomar Cargo,tejomar.example,Accounts Payable Specialist,PT,2026-11-26,https://jobs.example/tejomar/accounts-payable-specialist
+JP-019,A-034,Pembrock Outdoor,pembrock.example,Finance Business Partner,GB,2026-11-03,https://jobs.example/pembrock/finance-business-partner
+JP-020,A-002,Halden Robotics,halden.example,CFO,FR,2026-06-15,https://jobs.example/halden/cfo

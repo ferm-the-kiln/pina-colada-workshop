@@ -1,0 +1,7 @@
+/* The two fonts of the look: DM Sans for heads, Inter for body. Both under the SIL Open Font
+ * License 1.1 (assets/fonts/OFL-DMSans.txt, assets/fonts/OFL-Inter.txt). The files sit next to
+ * this one, so a page that links it works offline. */
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("assets/fonts/DMSans-Variable-latin.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/Inter-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/Inter-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/Inter-Bold.woff2") format("woff2"); }

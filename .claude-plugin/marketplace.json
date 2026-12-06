@@ -1,0 +1,11 @@
+{
+  "name": "pina-colada-workshop",
+  "owner": { "name": "Pina Colada workshop" },
+  "plugins": [
+    {
+      "name": "pina-colada",
+      "source": "./plugins/pina-colada",
+      "description": "The Pina Colada factory, lite: spec, build, test and ship Clay functions."
+    }
+  ]
+}

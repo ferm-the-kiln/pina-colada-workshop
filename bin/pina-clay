@@ -1,0 +1,3 @@
+#!/bin/sh
+# The kit copy of `pina-clay`, for when the plugin is not loaded yet.
+exec python3 "$(dirname "$0")/../plugins/pina-colada/bin/pina-clay" "$@"

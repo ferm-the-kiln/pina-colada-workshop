@@ -1,0 +1,48 @@
+# The definition of one Clay function. The set-up (pina-clay install) creates it from this file.
+name = "Move check"
+job = "Say whether one job change is a real, recent move to another company"
+step = "step.py"
+credits_per_call = { data = 0, action = 0 }
+dry_run = "none: it writes nothing"
+
+[inputs.old_domain]
+type = "string"
+description = "The clean domain of the old company (from Clean Domain)"
+[inputs.new_domain]
+type = "string"
+description = "The clean domain of the new company (from Clean Domain)"
+[inputs.old_name_key]
+type = "string"
+description = "The match key of the old company name (from Clean Company Name)"
+[inputs.new_name_key]
+type = "string"
+description = "The match key of the new company name (from Clean Company Name)"
+[inputs.new_title]
+type = "string"
+description = "The title at the new company"
+[inputs.old_job_end_date]
+type = "string"
+description = "The end date of the old job; blank means it has not ended"
+[inputs.start_date]
+type = "string"
+description = "The start date at the new company: 2026-09-01, 2026-09 or Sep 2026"
+[inputs.confidence]
+type = "string"
+description = "The confidence of the job change, 0 to 100"
+[inputs.as_of]
+type = "string"
+description = "The run date, YYYY-MM-DD. Blank means today"
+[inputs.side_role_words]
+type = "string"
+description = "Comma list: a new title with one of these, old job not ended, is a side role"
+[inputs.max_move_age_months]
+type = "string"
+description = "A move older than this many months is out"
+[inputs.min_confidence]
+type = "string"
+description = "Below this confidence a person checks it"
+
+[outputs]
+status = "pass, review, out or error"
+reason = "one reason code (see step.py)"
+detail = "a short note, such as the side role word found"

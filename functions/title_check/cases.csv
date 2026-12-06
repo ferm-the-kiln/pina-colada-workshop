@@ -1,0 +1,9 @@
+case,title,buyer_words,exclude_words,expect_status,expect_reason,expect_matched
+blank,,"cfo, head of finance","intern, assistant",review,NO_TITLE,
+buyer,CFO,"cfo, head of finance","intern, assistant",pass,BUYER_TITLE,cfo
+buyer inside a longer title,Interim Head of Finance,"cfo, head of finance","intern, assistant",pass,BUYER_TITLE,head of finance
+ampersand after the word,Head of Finance & Operations,"cfo, head of finance","intern, assistant",pass,BUYER_TITLE,head of finance
+exclude wins,Finance Intern,"finance manager, intern finance","intern, assistant",out,TITLE_EXCLUDED,intern
+not a buyer,Marketing Manager,"cfo, head of finance","intern, assistant",out,NOT_BUYER,
+part of a word is no match,CFOs Office Lead,"cfo, head of finance","intern, assistant",out,NOT_BUYER,
+spanish title,Directora Financiera,"cfo, directora financiera","intern, assistant",pass,BUYER_TITLE,directora financiera

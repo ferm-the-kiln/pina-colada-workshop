@@ -1,0 +1,21 @@
+crm_contact_id,full_name,first_name,email,linkedin_url,company_name,company_domain,title,customer_since,account_owner
+C-001,Irene Ruiz,Irene,irene.ruiz@brightforge.example,https://linkedin.example/in/irene-ruiz,Brightforge Logistics,brightforge.example,Financial Controller,2024-03-01,Lucía Navarro
+C-002,Marc Dubois,Marc,marc.dubois@halden.example,https://linkedin.example/in/marc-dubois,Halden Robotics,halden.example,Finance Manager,2023-11-15,Hugo Lambert
+C-003,Carmen Vidal,Carmen,carmen.vidal@mareta.example,https://linkedin.example/in/carmen-vidal,Mareta Hoteles,mareta.example,Jefa de Contabilidad,2024-06-10,Lucía Navarro
+C-004,Peter Lindqvist,Peter,peter.lindqvist@nordvik.example,https://linkedin.example/in/peter-lindqvist,Nordvik Freight,nordvik.example,Finance Director,2023-05-20,Jonas Keller
+C-005,Sofia Marino,Sofia,sofia.marino@cresta.example,https://linkedin.example/in/sofia-marino,Cresta Pharma,cresta.example,CFO,2024-01-08,Hugo Lambert
+C-006,Jonas Becker,Jonas,jonas.becker@talvik.example,https://linkedin.example/in/jonas-becker,Talvik Systems,talvik.example,Head of Finance,2023-02-14,Jonas Keller
+C-007,Lena Hoffmann,Lena,lena.hoffmann@quellwerk.example,https://linkedin.example/in/lena-hoffmann,Quellwerk,quellwerk.example,Finance Manager,2024-09-01,Jonas Keller
+C-008,Tom Hayes,Tom,tom.hayes@fenwick.example,https://linkedin.example/in/tom-hayes,Fenwick Retail,fenwick.example,AP Manager,2024-04-22,Priya Malhotra
+C-009,Inés Moreno,Inés,ines.moreno@velada.example,https://linkedin.example/in/ines-moreno,Velada Seguros,velada.example,Controller,2023-10-03,Lucía Navarro
+C-010,Niamh Byrne,Niamh,niamh.byrne@corrib.example,https://linkedin.example/in/niamh-byrne,Corrib Analytics,corrib.example,Finance Director,2024-02-12,Priya Malhotra
+C-011,Pablo Serrano,Pablo,pablo.serrano@alcora.example,https://linkedin.example/in/pablo-serrano,Alcora Ceramics,alcora.example,Finance Manager,2023-07-19,Lucía Navarro
+C-012,Laura Gómez,Laura,laura.gomez@brisa.example,https://linkedin.example/in/laura-gomez,Brisa Telecom,brisa.example,Financial Controller,2024-05-27,Lucía Navarro
+C-013,James Whitfield,James,james.whitfield@kestrel.example,https://linkedin.example/in/james-whitfield,Kestrel Insurance,kestrel.example,Finance Director,2023-09-11,Priya Malhotra
+C-014,Emily Rowe,Emily,emily.rowe@saltmarsh.example,https://linkedin.example/in/emily-rowe,Saltmarsh Foods,saltmarsh.example,Controller,2024-08-05,Priya Malhotra
+C-015,Giulia Russo,Giulia,giulia.russo@vetra.example,https://linkedin.example/in/giulia-russo,Vetra Design,vetra.example,Finance Manager,2024-03-18,Hugo Lambert
+C-016,Daan de Vries,Daan,daan.devries@polder.example,https://linkedin.example/in/daan-de-vries,Polder Bikes,polder.example,Controller,2023-12-01,Jonas Keller
+C-017,Lucas Martin,Lucas,lucas.martin@ferrand.example,https://linkedin.example/in/lucas-martin,Ferrand Cosmetics,ferrand.example,Finance Manager,2024-07-07,Hugo Lambert
+C-018,Hannah Weiss,Hannah,hannah.weiss@alpenrad.example,https://linkedin.example/in/hannah-weiss,Alpenrad,alpenrad.example,Head of Finance,2023-06-26,Jonas Keller
+C-019,Sanne Jansen,Sanne,sanne.jansen@duinland.example,https://linkedin.example/in/sanne-jansen,Duinland Energy,duinland.example,Finance Director,2024-10-14,Jonas Keller
+C-020,Thomas Peeters,Thomas,thomas.peeters@scheldt.example,https://linkedin.example/in/thomas-peeters,Scheldt Chemicals,scheldt.example,Finance Manager,2024-01-29,Hugo Lambert

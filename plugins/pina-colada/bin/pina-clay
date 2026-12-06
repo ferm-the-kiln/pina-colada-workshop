@@ -1,0 +1,592 @@
+#!/usr/bin/env python3
+"""pina-clay: put the kit's functions and play into YOUR Clay workspace, test them there, take them out.
+
+    pina-clay whoami                                  the workspace the Clay CLI is signed into
+    pina-clay mine --workspace <id> --words "<the person's own words>"
+                                                      record that the person named this workspace as their
+                                                      own (their words name its id or its name); every
+                                                      write below waits for it
+    pina-clay install --workspace <id> [--prefix "TEST "] [--only <build id> | --functions]
+                                                      create each function, then each play with a Publish
+                                                      Approval (--functions: the functions only)
+    pina-clay update --workspace <id> [--only <build id>]
+                                                      remake a build after you changed its files
+    pina-clay test functions --workspace <id> [--only <function id>]
+                                                      run the functions on their cases, in Clay
+    pina-clay test play --workspace <id> [--rows <csv>] [--expected <csv>]   default: the play's own rows, else the Champion rows
+    pina-clay status                                  what this kit made, by name, id and Clay link
+    pina-clay clean --workspace <id> [--only <build id>] [--yes]
+                                                      delete what this kit made (dry list first)
+
+A build goes into Clay only when it is a kit building block or has a Publish Approval of its files
+as they are now (`line approved <build>`). Every write needs --workspace with the id `whoami` prints: the set-up never writes to a workspace
+you did not name. It writes only what it lists in .pina/state.json, and the clean deletes only
+those. Clay lets only a workspace admin delete a workflow. Every step is code: 0 data credits and 0 actions a run (the script checks the estimate
+before each test run and stops on anything above 0).
+
+How a function is made (the Clay CLI has no "create function" command):
+  1. a workflow "<prefix>Pina build: <name>" with a manual trigger that holds the inputs,
+  2. a code step "Rules" (functions/<id>/step.py, word for word) and a code step "Answer",
+  3. the two steps grouped, and the group published as the function "<prefix>Pina: <name>".
+  The build workflow keeps the trigger and a call to the new function: it is the test bench.
+The play is one workflow "<prefix>Pina play: <name>": a manual trigger, the Settings code step,
+one call step per function, and the Status code step. It stays a draft.
+
+Standard library only. It runs the `clay` command; sign in first with `clay login`.
+"""
+import csv
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import pinakit as K  # noqa: E402
+
+PACE = 1.1          # seconds between Clay calls: the API allows 60 a minute
+WAIT = 90           # seconds to wait for one test run
+
+
+def die(msg, code=2):
+    print(msg)
+    sys.exit(code)
+
+
+# --- the Clay CLI ---------------------------------------------------------------------------
+
+def clay_path():
+    """The clay program: on PATH, or where Clay's installer puts it (~/.local/bin), which a new
+    shell may not have on PATH yet."""
+    found = shutil.which("clay")
+    local = os.path.expanduser("~/.local/bin/clay")
+    return found or (local if os.access(local, os.X_OK) else "clay")
+
+
+def clay(*args, data=None, soft=False):
+    """Run one clay command; JSON back. A Clay error stops the set-up with its own message, or with
+    soft=True comes back as {"_error": {...}}."""
+    time.sleep(PACE)
+    cmd = [clay_path()] + list(args)
+    tmp = None
+    if data is not None:
+        tmp = Path(ROOT / ".pina" / "input.json")
+        tmp.write_text(json.dumps(data))
+        cmd += ["--input", str(tmp)]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except FileNotFoundError:
+        die("The Clay CLI is not installed. Run the set-up again: it installs the Clay plugin and the CLI.")
+    if p.returncode != 0:
+        try:
+            err = json.loads(p.stderr)["error"]
+        except (ValueError, KeyError, TypeError):
+            err = {"code": "error", "message": (p.stderr or p.stdout).strip()[:500]}
+        if soft:
+            return {"_error": err}
+        if err.get("code") == "approval_required":
+            die("Clay wants a person to approve this step: %s\nApprove it in Clay (or run "
+                "`clay approvals list`), then run the same pina-clay command again." % err.get("message"), 3)
+        die("Clay said no to `clay %s`: %s (%s)" % (" ".join(args[:3]), err.get("message"), err.get("code")), 3)
+    return json.loads(p.stdout) if p.stdout.strip() else {}
+
+
+def workspace_now():
+    return str(clay("whoami")["workspace"]["id"])
+
+
+def link(ws, wid):
+    """The Clay link of a workflow."""
+    return "https://app.clay.com/workspaces/%s/terracotta/tc-workflows/%s" % (ws, wid)
+
+
+def names_workspace(words, ws_id, ws_name):
+    """Do the person's own words name this workspace, by its id or its name?"""
+    norm = lambda x: " %s " % " ".join(re.findall(r"[a-z0-9]+", str(x or "").lower()))
+    return norm(ws_id) in norm(words) or (norm(ws_name).strip() != "" and norm(ws_name) in norm(words))
+
+
+def check_mine(s, ws):
+    """A write waits until the person named this workspace as their own (pina-clay mine)."""
+    m = s.get("mine") or {}
+    if str(m.get("workspace")) != str(ws):
+        die("Nothing written. First ask the person: \"Is workspace %s your own, not a client's? Name it in "
+            "your answer.\" Then record their words: pina-clay mine --workspace %s --words \"<their words>\"."
+            % (ws, ws), 1)
+
+
+def check_workspace(named):
+    if not named:
+        die("Name the workspace: --workspace <id>. Run `pina-clay whoami` to see the id, and check it "
+            "is your own workspace, not a client's.")
+    now = workspace_now()
+    if now != str(named):
+        die("The Clay CLI is signed into workspace %s, not %s. Nothing written. Switch with "
+            "`clay workspaces switch <id>` or sign in again with `clay login`." % (now, named))
+    return now
+
+
+# --- state: what this kit made ----------------------------------------------------------------
+
+def state_path():
+    return ROOT / ".pina" / "state.json"
+
+
+def load_state():
+    p = state_path()
+    return json.loads(p.read_text()) if p.is_file() else {"workspace": None, "prefix": "", "functions": {}, "plays": {}}
+
+
+def save_state(s):
+    state_path().parent.mkdir(exist_ok=True)
+    state_path().write_text(json.dumps(s, indent=2) + "\n")
+
+
+def record(build, cid, note, removed=False):
+    """Note a Clay object in the build's line.json (line record), so `line clean` and `line move done`
+    know it. A failure here never stops the Clay work."""
+    cmd = [sys.executable, str(Path(__file__).resolve().parent / "line"), "record", build, cid, "--note", note]
+    if removed:
+        cmd.append("--removed")
+    subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+
+
+def approved(build):
+    """A kit building block, or a build with a Publish Approval of its files as they are (line approved)."""
+    r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "line"), "approved", build],
+                       cwd=ROOT, capture_output=True, text=True)
+    return r.returncode == 0, (r.stdout or r.stderr).strip()
+
+
+def drop(wid, what):
+    """Delete one workflow. Gone or not found: True. Refused: False, with the way out."""
+    r = clay("workflows", "delete", wid, soft=True)
+    err = r.get("_error") if isinstance(r, dict) else None
+    if not err or err.get("code") in ("not_found", "NOT_FOUND") or "not found" in str(err.get("message", "")).lower():
+        return True
+    print("   could not delete %s (%s): %s. Only a workspace admin can delete a workflow: ask one, or put "
+          "\"ZZ DELETE \" in front of its name in Clay. It stays in .pina/state.json until it is gone." % (wid, what, err.get("message")))
+    return False
+
+
+# --- functions --------------------------------------------------------------------------------
+
+def schema(names, required=None):
+    """A JSON schema of string fields. Inputs carry required: [] (Clay makes every input required
+    by default, and it reads a blank value as missing: a blank cell would fail the run)."""
+    out = {"type": "object", "properties": {n: {"type": "string"} for n in names}}
+    if required is not None:
+        out["required"] = required
+    return out
+
+
+def typed_schema(path, names):
+    """The output schema of a code step, each field typed by what the step returns on blank inputs
+    (Clay fails a run whose output does not match its type: dry_run is true or false, not text)."""
+    try:
+        sample = K.run_step(path, {})
+    except Exception:
+        sample = {}
+    kind = lambda v: "boolean" if isinstance(v, bool) else ("number" if isinstance(v, (int, float)) else "string")
+    return {"type": "object", "properties": {n: {"type": kind(sample.get(n, ""))} for n in names}}
+
+
+def inputs_of(props):
+    return {"type": "object", "required": [], "properties": props}
+
+
+def pinned(names, node, prefix="$."):
+    return inputs_of({n: {"type": "string", "sourceNodeId": node, "sourcePath": prefix + n} for n in names})
+
+
+def answer_code(outputs):
+    return ('"""Answer: hands the Rules step\'s answer out as the function\'s outputs."""\n\n\n'
+            "def handler(context):\n    return {k: context.get_input(k) or \"\" for k in %r}\n" % list(outputs))
+
+
+def install_function(s, fid):
+    d = K.function_def(ROOT, fid)
+    old = s["functions"].get(fid)
+    if old and old.get("function"):
+        print("  %s: already made (%s). After a change: pina-clay update --only %s" % (d["name"], old["function"], fid))
+        return
+    if old:  # a run that stopped half way: take out the half-made bench, then make it again
+        print("  %s: half made last time; making it again" % d["name"])
+        if old.get("bench"):
+            if not drop(old["bench"], "test bench " + d["name"]):
+                die("Stopped: the half-made bench is still there.", 3)
+            record(fid, old["bench"], "half-made test bench", removed=True)
+        del s["functions"][fid]
+        save_state(s)
+    ins, outs = list(d["inputs"]), list(d["outputs"])
+    pre = s["prefix"]
+    rec = s["functions"][fid] = {"name": d["name"]}
+    wf = clay("workflows", "create", "--name", "%sPina build: %s" % (pre, d["name"]))["id"]
+    rec["bench"] = wf
+    save_state(s)
+    record(fid, wf, "test bench: %sPina build: %s" % (pre, d["name"]))
+    trig = clay("workflows", "triggers", "create", wf, data={"triggerType": "manual", "inputSchema": schema(ins, [])})
+    tnode = trig.get("workflowNodeId")
+    rules = clay("workflows", "nodes", "create", wf, data={
+        "nodeType": "code", "name": "Rules", "code": K.step_code(d["step_path"]),
+        "inputSchema": pinned(ins, tnode), "outputSchema": schema(outs), "incomingEdges": [{"sourceNode": tnode}]})["nodeId"]
+    answer = clay("workflows", "nodes", "create", wf, data={
+        "nodeType": "code", "name": "Answer", "code": answer_code(outs),
+        "inputSchema": pinned(outs, rules), "outputSchema": schema(outs), "incomingEdges": [{"sourceNode": rules}]})["nodeId"]
+    val = clay("workflows", "graph", "validate", wf)
+    if not val.get("valid"):
+        die("Clay found errors in %s: %s" % (d["name"], json.dumps(val.get("errors"))[:600]))
+    group = clay("workflows", "groups", "create", wf, "--node-ids", "%s,%s" % (rules, answer), "--name", d["name"])
+    fn = clay("workflows", "groups", "publish-as-function", wf, group["nodeGroup"]["id"],
+              "--name", "%sPina: %s" % (pre, d["name"]), "--description", d["job"])
+    rec["function"] = fn["workflow"]["id"]
+    save_state(s)
+    record(fid, rec["function"], "function: %sPina: %s" % (pre, d["name"]))
+    print("  %s: function %s, test bench %s" % (d["name"], rec["function"], wf))
+    print("    test bench in Clay: %s" % link(s["workspace"], wf))
+
+
+def play_complete(p, d):
+    return p.get("complete") or len(p.get("nodes") or {}) == len(d["steps"]) + 1
+
+
+def plays_calling(fid):
+    out = []
+    for pid in play_ids():
+        if fid in {st["function"] for st in K.play_def(ROOT, pid)["steps"] if st["kind"] == "call"}:
+            out.append(pid)
+    return out
+
+
+def play_ids():
+    return sorted(p.name for p in (ROOT / "plays").iterdir() if (p / "play.toml").is_file()) if (ROOT / "plays").is_dir() else []
+
+
+# --- the play ---------------------------------------------------------------------------------
+
+def install_play(s, pid):
+    d = K.play_def(ROOT, pid)
+    old = s["plays"].get(pid)
+    if old and play_complete(old, d):
+        print("  play %s: already made (%s). After a change: pina-clay update --only %s" % (d["name"], old["workflow"], pid))
+        return
+    if old:
+        print("  play %s: half made last time; making it again" % d["name"])
+        if not drop(old["workflow"], "play " + d["name"]):
+            die("Stopped: the half-made play is still there.", 3)
+        record(pid, old["workflow"], "half-made play workflow", removed=True)
+        del s["plays"][pid]
+        save_state(s)
+    missing = sorted({st["function"] for st in d["steps"] if st["kind"] == "call"} - set(s["functions"]))
+    if missing:
+        die("The play needs these functions first: %s. Run `pina-clay install` without --only." % ", ".join(missing))
+    wf = clay("workflows", "create", "--name", "%sPina play: %s" % (s["prefix"], d["name"]))["id"]
+    s["plays"][pid] = {"name": d["name"], "workflow": wf, "nodes": {}}
+    save_state(s)
+    record(pid, wf, "play workflow: %sPina play: %s" % (s["prefix"], d["name"]))
+    trig = clay("workflows", "triggers", "create", wf, data={"triggerType": "manual", "inputSchema": schema(d["trigger"]["inputs"], [])})
+    nodes = {"trigger": trig.get("workflowNodeId")}
+    last = nodes["trigger"]
+    for st in d["steps"]:
+        def ref(r):
+            src, _, field = r.partition(".")
+            if src == "trigger":
+                return {"type": "string", "sourceNodeId": nodes["trigger"], "sourcePath": "$." + field}
+            kind = next(x["kind"] for x in d["steps"] if x["id"] == src)
+            return {"type": "string", "sourceNodeId": nodes[src],
+                    "sourcePath": ("$.result." if kind == "call" else "$.") + field}
+        inputs = inputs_of({k: ref(r) for k, r in (st.get("inputs") or {}).items()})
+        if st["kind"] == "call":
+            spec = {"nodeType": "subworkflow_call", "name": st["name"],
+                    "subworkflowId": s["functions"][st["function"]]["function"], "inputSchema": inputs}
+        elif st["code"] == "settings":
+            values = K.settings_values(ROOT, pid)
+            spec = {"nodeType": "code", "name": st["name"], "code": K.settings_code(values),
+                    "inputSchema": inputs_of({}), "outputSchema": schema(sorted(values))}
+        else:
+            path = ROOT / "plays" / pid / st["code"]
+            outs = st.get("outputs") or ["status", "reason", "person_key", "dry_run"]
+            spec = {"nodeType": "code", "name": st["name"], "code": K.step_code(path),
+                    "inputSchema": inputs, "outputSchema": typed_schema(path, outs)}
+        spec["incomingEdges"] = [{"sourceNode": last}]
+        nodes[st["id"]] = last = clay("workflows", "nodes", "create", wf, data=spec)["nodeId"]
+        s["plays"][pid]["nodes"] = nodes
+        save_state(s)
+    val = clay("workflows", "graph", "validate", wf)
+    if not val.get("valid"):
+        die("Clay found errors in the play: %s" % json.dumps(val.get("errors"))[:600])
+    s["plays"][pid]["complete"] = True
+    save_state(s)
+    print("  play %s: workflow %s (a draft; it writes nothing)" % (d["name"], wf))
+    print("    open it in Clay: %s" % link(s["workspace"], wf))
+
+
+# --- test runs --------------------------------------------------------------------------------
+
+def zero_cost(wf):
+    est = clay("workflows", "estimate-credits", wf)["estimatedCredits"]
+    if est.get("data") or est.get("action"):
+        die("This run would cost %s data and %s action credits. The kit runs at 0: stopped." % (est.get("data"), est.get("action")))
+
+
+def start_runs(wf, rows):
+    return [clay("workflows", "runs", "test", wf, "--inputs", json.dumps(r))["runId"] for r in rows]
+
+
+def finish(wf, run_ids):
+    """The last step's answer of each run, in order; spend summed."""
+    answers, spent = [], [0, 0]
+    for rid in run_ids:
+        t0 = time.time()
+        while True:
+            r = clay("workflows", "runs", "get", rid)
+            if r["status"] not in ("pending", "running", "waiting"):
+                break
+            if time.time() - t0 > WAIT:
+                die("Run %s still %s after %ss." % (rid, r["status"], WAIT))
+            time.sleep(2)
+        spent[0] += r.get("dataCreditsUsed") or 0
+        spent[1] += r.get("actionCreditsUsed") or 0
+        steps = clay("workflows", "runs", "steps", wf, rid)["data"]
+        out = steps[-1].get("stepOutputs") or {}
+        good = r["status"] in ("completed", "succeeded", "success", "done")
+        if not good:
+            print("   run %s: %s %s" % (rid, r["status"], json.dumps(r.get("error") or r.get("errorMessage") or "")[:300]))
+        answers.append((good, out.get("result", out)))
+    return answers, spent
+
+
+def test_functions(s, only=None):
+    if not any(r.get("function") for r in s["functions"].values()):
+        die("No function made yet: run `pina-clay install` first.", 1)
+    if only and only not in s["functions"]:
+        die("No function %s made yet: run `pina-clay install --only %s` first." % (only, only), 1)
+    bad = 0
+    for fid, rec in sorted(s["functions"].items()):
+        if only and fid != only:
+            continue
+        if not rec.get("function"):
+            print("%s: half made; run pina-clay install again" % rec["name"])
+            bad += 1
+            continue
+        d = K.function_def(ROOT, fid)
+        cases = K.read_csv(ROOT / "functions" / fid / "cases.csv")
+        zero_cost(rec["bench"])
+        rows = [{k: c.get(k, "") for k in d["inputs"]} for c in cases]
+        answers, spent = finish(rec["bench"], start_runs(rec["bench"], rows))
+        miss = []
+        for c, (good, got) in zip(cases, answers):
+            if not good:
+                miss.append("%s: the run failed in Clay" % c["case"])
+            for k, v in c.items():
+                if k.startswith("expect_") and str(got.get(k[7:], "")) != v:
+                    miss.append("%s: %s is %r, expected %r" % (c["case"], k[7:], got.get(k[7:]), v))
+        bad += len(miss)
+        print("%s in Clay: %d of %d cases right; spent %d data, %d action" % (
+            d["name"], len(cases) - len({m.split(":")[0] for m in miss}), len(cases), spent[0], spent[1]))
+        for m in miss:
+            print("   " + m)
+    return bad
+
+
+def test_play(s, pid, rows_csv, expected_csv):
+    rec = s["plays"].get(pid) or die("No play %s made yet: run `pina-clay install` first." % pid)
+    d = K.play_def(ROOT, pid)
+    rows = K.read_csv(ROOT / rows_csv)
+    zero_cost(rec["workflow"])
+    payload = [{k: r.get(k, "") for k in d["trigger"]["inputs"]} for r in rows]
+    answers, spent = finish(rec["workflow"], start_runs(rec["workflow"], payload))
+    want = {e["event_id"]: e for e in K.read_csv(ROOT / expected_csv)} if expected_csv else {}
+    out = ROOT / "out"
+    out.mkdir(exist_ok=True)
+    right = unknown = 0
+    with open(out / ("%s-clay-run.csv" % pid), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["event_id", "status", "reason", "expected_status", "expected_reason", "right"])
+        for r, (good, got) in zip(rows, answers):
+            e = want.get(r["event_id"], {})
+            if not e:
+                unknown += 1
+                w.writerow([r["event_id"], got.get("status"), got.get("reason"), "", "", "no expected answer"])
+                continue
+            miss = K.expected_misses(got, e)
+            ok = good and not miss
+            right += ok
+            w.writerow([r["event_id"], got.get("status"), got.get("reason"), e.get("expected_status", ""), e.get("expected_reason", ""), ok])
+            if not ok:
+                print("   %s: %s" % (r["event_id"], "; ".join("%s is %r, expected %r" % m for m in miss) or "the run failed"))
+    print("play %s in Clay: %d of %d rows right%s; spent %d data, %d action; rows in out/%s-clay-run.csv" % (
+        d["name"], right, len(rows) - unknown, ", %d with no expected answer" % unknown if unknown else "",
+        spent[0], spent[1], pid))
+    print("Open the play in Clay: %s" % link(s["workspace"], s["plays"][pid]["workflow"]))
+    return len(rows) - unknown - right
+
+
+# --- clean ------------------------------------------------------------------------------------
+
+def made(s, only=None):
+    """(build, kind, name, id) of each object, plays first: a play calls the functions."""
+    for pid, p in s["plays"].items():
+        if only is None or pid in only:
+            yield pid, "play workflow", p["name"], p["workflow"]
+    for fid, f in s["functions"].items():
+        if only is None or fid in only:
+            if f.get("bench"):
+                yield fid, "test bench", f["name"], f["bench"]
+            if f.get("function"):
+                yield fid, "function", f["name"], f["function"]
+
+
+def scope(s, only):
+    """The builds a clean or an update of `only` touches: a function takes the plays that call it."""
+    if not only:
+        return None
+    builds = {only}
+    if only in s["functions"] or (ROOT / "functions" / only).is_dir():
+        builds |= set(plays_calling(only))
+    return builds
+
+
+def clean(s, yes, only=None):
+    builds = scope(s, only)
+    items = list(made(s, builds))
+    if not items:
+        print("Nothing to clean%s in workspace %s." % (" for " + only if only else "", s.get("workspace")))
+        return True
+    for build, kind, name, wid in items:
+        print("  %s %s: %s %s" % ("delete" if yes else "would delete", wid, kind, name))
+    if builds and len(builds) > 1:
+        print("  (%s calls %s, so it goes too: install puts it back)" % (", ".join(sorted(builds - {only})), only))
+    if not yes:
+        print("Dry list only. Run again with --yes to delete these %d objects." % len(items))
+        return True
+    done = 0
+    for build, kind, name, wid in items:
+        if not drop(wid, "%s %s" % (kind, name)):
+            continue
+        done += 1
+        record(build, wid, "%s %s" % (kind, name), removed=True)
+        if kind == "play workflow":
+            del s["plays"][build]
+        else:
+            f = s["functions"][build]
+            f.pop("bench" if kind == "test bench" else "function", None)
+            if not f.get("bench") and not f.get("function"):
+                del s["functions"][build]
+        save_state(s)
+    print("Deleted %d of %d objects. Nothing else in the workspace was touched." % (done, len(items)))
+    return done == len(items)
+
+
+# --- main -------------------------------------------------------------------------------------
+
+def opt(args, name, default=None):
+    if name in args:
+        i = args.index(name)
+        if i + 1 >= len(args):
+            die("%s needs a value" % name)
+        return args[i + 1]
+    return default
+
+
+def main():
+    global ROOT
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return
+    try:
+        run(args)
+    except K.KitError as e:
+        die("pina-clay: %s" % e)
+
+
+def run(args):
+    global ROOT
+    ROOT = K.find_root()
+    s = load_state()
+    cmd = args[0]
+    if cmd == "whoami":
+        w = clay("whoami")["workspace"]
+        print("Signed into workspace %s (%s). Use only your own workspace for the workshop." % (w["id"], w["name"]))
+        return
+    if cmd == "status":
+        print("Workspace: %s" % s.get("workspace"))
+        for build, kind, name, wid in made(s):
+            print("  %s %s: %s (build %s)" % (kind, name, wid, build))
+            print("    %s" % link(s.get("workspace"), wid))
+        return
+    ws = check_workspace(opt(args, "--workspace"))
+    if cmd == "mine":
+        words = opt(args, "--words")
+        w = clay("whoami")["workspace"]
+        if not words or not names_workspace(words, w["id"], w.get("name")):
+            die("The person's words must name the workspace as their own: its id (%s) or its name (%s). "
+                "A yes to something else is not it. Nothing recorded." % (w["id"], w.get("name")), 1)
+        s["mine"] = {"workspace": str(w["id"]), "name": w.get("name"), "words": words,
+                     "at": time.strftime("%Y-%m-%d")}
+        save_state(s)
+        print("Recorded: workspace %s (%s) is the person's own, in their words: \"%s\"" % (w["id"], w.get("name"), words))
+        return
+    check_mine(s, ws)
+    if s.get("workspace") and s["workspace"] != ws and (s["functions"] or s["plays"]):
+        die("This kit already made objects in workspace %s. Clean them there first." % s["workspace"])
+    s["workspace"] = ws
+    only = opt(args, "--only")
+    if only and "--functions" in args:
+        die("Use --only or --functions, not both.")
+    if only and only not in K.function_ids(ROOT) and only not in play_ids():
+        die("No build %r: a function in functions/ or a play in plays/." % only)
+    if cmd == "update":
+        print("Update %s: take out the old copy, then make it again from the files." % (only or "every build"))
+        if not clean(s, True, only):
+            die("Stopped: an old copy is still there.", 3)
+        cmd = "install"
+    if cmd == "install":
+        s["prefix"] = opt(args, "--prefix", s.get("prefix") or "")
+        save_state(s)
+        if only in play_ids():
+            fids, pids = [], [only]
+        elif only:
+            # a play that calls this function comes back too, once all its functions are made
+            fids, pids = [only], [p for p in plays_calling(only) if all(
+                st["function"] == only or s["functions"].get(st["function"], {}).get("function")
+                for st in K.play_def(ROOT, p)["steps"] if st["kind"] == "call")]
+        else:
+            fids, pids = K.function_ids(ROOT), ([] if "--functions" in args else play_ids())
+        waiting = []
+        for b in fids + pids:
+            ok, why = approved(b)
+            if not ok:
+                waiting.append(b)
+                print("  %s: not made. %s" % (b, why))
+        if only and waiting:
+            die("Nothing written: a build goes into Clay only after its Publish Approval.", 1)
+        fids = [f for f in fids if f not in waiting]
+        pids = [p for p in pids if p not in waiting and not any(
+            st["function"] in waiting for st in K.play_def(ROOT, p)["steps"] if st["kind"] == "call")]
+        print("Making %d function(s) and %d play(s) in workspace %s:" % (len(fids), len(pids), ws))
+        for fid in fids:
+            install_function(s, fid)
+        for pid in pids:
+            install_play(s, pid)
+        print("Done. Next: pina-clay test functions --workspace %s" % ws)
+    elif cmd == "test" and len(args) > 1 and args[1] == "functions":
+        sys.exit(1 if test_functions(s, only) else 0)
+    elif cmd == "test" and len(args) > 1 and args[1] == "play":
+        pid = opt(args, "--play", "champion")
+        rows_csv, expected_csv = K.play_rows(ROOT, pid)
+        sys.exit(1 if test_play(s, pid, opt(args, "--rows", str(rows_csv.relative_to(ROOT))),
+                                opt(args, "--expected", str(expected_csv.relative_to(ROOT)))) else 0)
+    elif cmd == "clean":
+        sys.exit(0 if clean(s, "--yes" in args, only) else 3)
+    else:
+        die(__doc__)
+
+
+ROOT = None
+if __name__ == "__main__":
+    main()

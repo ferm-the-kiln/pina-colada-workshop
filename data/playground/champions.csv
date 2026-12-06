@@ -1,0 +1,101 @@
+crm_contact_id,full_name,first_name,email,linkedin_url,account_id,company_name,company_domain,title,role,customer_since,account_owner
+C-001,Irene Ruiz,Irene,irene.ruiz@brightforge.example,https://linkedin.example/in/irene-ruiz,A-001,Brightforge Logistics,brightforge.example,Financial Controller,buyer,2024-03-01,Lucía Navarro
+C-002,Marc Dubois,Marc,marc.dubois@halden.example,https://linkedin.example/in/marc-dubois,A-002,Halden Robotics,halden.example,Finance Manager,buyer,2023-11-15,Hugo Lambert
+C-003,Carmen Vidal,Carmen,carmen.vidal@mareta.example,https://linkedin.example/in/carmen-vidal,A-003,Mareta Hoteles,mareta.example,Jefa de Contabilidad,buyer,2024-06-10,Lucía Navarro
+C-004,Peter Lindqvist,Peter,peter.lindqvist@nordvik.example,https://linkedin.example/in/peter-lindqvist,A-004,Nordvik Freight,nordvik.example,Finance Director,buyer,2023-05-20,Jonas Keller
+C-005,Sofia Marino,Sofia,sofia.marino@cresta.example,https://linkedin.example/in/sofia-marino,A-005,Cresta Pharma,cresta.example,CFO,buyer,2024-01-08,Hugo Lambert
+C-006,Jonas Becker,Jonas,jonas.becker@talvik.example,https://linkedin.example/in/jonas-becker,A-006,Talvik Systems,talvik.example,Head of Finance,buyer,2023-02-14,Jonas Keller
+C-007,Lena Hoffmann,Lena,lena.hoffmann@quellwerk.example,https://linkedin.example/in/lena-hoffmann,A-007,Quellwerk,quellwerk.example,Finance Manager,buyer,2024-09-01,Jonas Keller
+C-008,Tom Hayes,Tom,tom.hayes@fenwick.example,https://linkedin.example/in/tom-hayes,A-008,Fenwick Retail,fenwick.example,AP Manager,buyer,2024-04-22,Priya Malhotra
+C-009,Inés Moreno,Inés,ines.moreno@velada.example,https://linkedin.example/in/ines-moreno,A-009,Velada Seguros,velada.example,Controller,buyer,2023-10-03,Lucía Navarro
+C-010,Niamh Byrne,Niamh,niamh.byrne@corrib.example,https://linkedin.example/in/niamh-byrne,A-010,Corrib Analytics,corrib.example,Finance Director,buyer,2024-02-12,Priya Malhotra
+C-011,Pablo Serrano,Pablo,pablo.serrano@alcora.example,https://linkedin.example/in/pablo-serrano,A-011,Alcora Ceramics,alcora.example,Finance Manager,buyer,2023-07-19,Lucía Navarro
+C-012,Laura Gómez,Laura,laura.gomez@brisa.example,https://linkedin.example/in/laura-gomez,A-012,Brisa Telecom,brisa.example,Financial Controller,buyer,2024-05-27,Lucía Navarro
+C-013,James Whitfield,James,james.whitfield@kestrel.example,https://linkedin.example/in/james-whitfield,A-013,Kestrel Insurance,kestrel.example,Finance Director,buyer,2023-09-11,Priya Malhotra
+C-014,Emily Rowe,Emily,emily.rowe@saltmarsh.example,https://linkedin.example/in/emily-rowe,A-014,Saltmarsh Foods,saltmarsh.example,Controller,buyer,2024-08-05,Priya Malhotra
+C-015,Giulia Russo,Giulia,giulia.russo@vetra.example,https://linkedin.example/in/giulia-russo,A-015,Vetra Design,vetra.example,Finance Manager,buyer,2024-03-18,Hugo Lambert
+C-016,Daan de Vries,Daan,daan.devries@polder.example,https://linkedin.example/in/daan-de-vries,A-016,Polder Bikes,polder.example,Controller,buyer,2023-12-01,Jonas Keller
+C-017,Lucas Martin,Lucas,lucas.martin@ferrand.example,https://linkedin.example/in/lucas-martin,A-017,Ferrand Cosmetics,ferrand.example,Finance Manager,buyer,2024-07-07,Hugo Lambert
+C-018,Hannah Weiss,Hannah,hannah.weiss@alpenrad.example,https://linkedin.example/in/hannah-weiss,A-018,Alpenrad,alpenrad.example,Head of Finance,buyer,2023-06-26,Jonas Keller
+C-019,Sanne Jansen,Sanne,sanne.jansen@duinland.example,https://linkedin.example/in/sanne-jansen,A-019,Duinland Energy,duinland.example,Finance Director,buyer,2024-10-14,Jonas Keller
+C-020,Thomas Peeters,Thomas,thomas.peeters@scheldt.example,https://linkedin.example/in/thomas-peeters,A-020,Scheldt Chemicals,scheldt.example,Finance Manager,buyer,2024-01-29,Hugo Lambert
+C-021,Víctor Pineda,Víctor,victor.pineda@brightforge.example,https://linkedin.example/in/victor-pineda,A-001,Brightforge Logistics,brightforge.example,CFO,buyer,2024-03-01,Lucía Navarro
+C-022,Óscar Benítez,Óscar,oscar.benitez@brightforge.example,https://linkedin.example/in/oscar-benitez,A-001,Brightforge Logistics,brightforge.example,Head of Procurement,champion,2024-03-01,Lucía Navarro
+C-023,Julien Fabre,Julien,julien.fabre@halden.example,https://linkedin.example/in/julien-fabre,A-002,Halden Robotics,halden.example,VP Finance,buyer,2023-11-15,Hugo Lambert
+C-024,Claire Moreau,Claire,claire.moreau@halden.example,https://linkedin.example/in/claire-moreau,A-002,Halden Robotics,halden.example,Shared Services Lead,champion,2023-11-15,Hugo Lambert
+C-025,Beatriz Lozano,Beatriz,beatriz.lozano@mareta.example,https://linkedin.example/in/beatriz-lozano,A-003,Mareta Hoteles,mareta.example,Director Financiero,buyer,2024-06-10,Lucía Navarro
+C-026,Marta Iglesias,Marta,marta.iglesias@mareta.example,https://linkedin.example/in/marta-iglesias,A-003,Mareta Hoteles,mareta.example,Finance Manager,buyer,2024-06-10,Lucía Navarro
+C-027,Mateo Arroyo,Mateo,mateo.arroyo@mareta.example,https://linkedin.example/in/mateo-arroyo,A-003,Mareta Hoteles,mareta.example,Controller,champion,2024-06-10,Lucía Navarro
+C-028,Jan Zimmermann,Jan,jan.zimmermann@nordvik.example,https://linkedin.example/in/jan-zimmermann,A-004,Nordvik Freight,nordvik.example,Head of Finance,buyer,2023-05-20,Jonas Keller
+C-029,Paula Busch,Paula,paula.busch@nordvik.example,https://linkedin.example/in/paula-busch,A-004,Nordvik Freight,nordvik.example,Operations Director,champion,2023-05-20,Jonas Keller
+C-030,Matteo Conti,Matteo,matteo.conti@cresta.example,https://linkedin.example/in/matteo-conti,A-005,Cresta Pharma,cresta.example,Accounts Payable Manager,buyer,2024-01-08,Hugo Lambert
+C-031,Valeria Costa,Valeria,valeria.costa@cresta.example,https://linkedin.example/in/valeria-costa,A-005,Cresta Pharma,cresta.example,Financial Controller,buyer,2024-01-08,Hugo Lambert
+C-032,Giorgia Fontana,Giorgia,giorgia.fontana@cresta.example,https://linkedin.example/in/giorgia-fontana,A-005,Cresta Pharma,cresta.example,Head of Procurement,champion,2024-01-08,Hugo Lambert
+C-033,Maximilian Roth,Maximilian,maximilian.roth@talvik.example,https://linkedin.example/in/maximilian-roth,A-006,Talvik Systems,talvik.example,Finance Director,buyer,2023-02-14,Jonas Keller
+C-034,Carla Wagner,Carla,carla.wagner@talvik.example,https://linkedin.example/in/carla-wagner,A-006,Talvik Systems,talvik.example,Accounts Payable Manager,champion,2023-02-14,Jonas Keller
+C-035,Lukas Neumann,Lukas,lukas.neumann@quellwerk.example,https://linkedin.example/in/lukas-neumann,A-007,Quellwerk,quellwerk.example,CFO,buyer,2024-09-01,Jonas Keller
+C-036,Felix Brandt,Felix,felix.brandt@quellwerk.example,https://linkedin.example/in/felix-brandt,A-007,Quellwerk,quellwerk.example,Accounts Payable Manager,buyer,2024-09-01,Jonas Keller
+C-037,Stefan Wolf,Stefan,stefan.wolf@quellwerk.example,https://linkedin.example/in/stefan-wolf,A-007,Quellwerk,quellwerk.example,Finance Manager,champion,2024-09-01,Jonas Keller
+C-038,Freddie Holt,Freddie,freddie.holt@fenwick.example,https://linkedin.example/in/freddie-holt,A-008,Fenwick Retail,fenwick.example,Accounts Payable Manager,buyer,2024-04-22,Priya Malhotra
+C-039,Nuria Pascual,Nuria,nuria.pascual@velada.example,https://linkedin.example/in/nuria-pascual,A-009,Velada Seguros,velada.example,Responsable de Finanzas,buyer,2023-10-03,Lucía Navarro
+C-040,Celia Vallejo,Celia,celia.vallejo@velada.example,https://linkedin.example/in/celia-vallejo,A-009,Velada Seguros,velada.example,CFO,buyer,2023-10-03,Lucía Navarro
+C-041,Álvaro Ortega,Álvaro,alvaro.ortega@velada.example,https://linkedin.example/in/alvaro-ortega,A-009,Velada Seguros,velada.example,Head of Procurement,champion,2023-10-03,Lucía Navarro
+C-042,Fionn Maguire,Fionn,fionn.maguire@corrib.example,https://linkedin.example/in/fionn-maguire,A-010,Corrib Analytics,corrib.example,Finance Manager,buyer,2024-02-12,Priya Malhotra
+C-043,Ciara Lynch,Ciara,ciara.lynch@corrib.example,https://linkedin.example/in/ciara-lynch,A-010,Corrib Analytics,corrib.example,Head of Procurement,champion,2024-02-12,Priya Malhotra
+C-044,Alba Domínguez,Alba,alba.dominguez@alcora.example,https://linkedin.example/in/alba-dominguez,A-011,Alcora Ceramics,alcora.example,Finance Manager,buyer,2023-07-19,Lucía Navarro
+C-045,Hernán Prieto,Hernán,hernan.prieto@alcora.example,https://linkedin.example/in/hernan-prieto,A-011,Alcora Ceramics,alcora.example,Director Financiero,buyer,2023-07-19,Lucía Navarro
+C-046,Lorena Bravo,Lorena,lorena.bravo@alcora.example,https://linkedin.example/in/lorena-bravo,A-011,Alcora Ceramics,alcora.example,Operations Director,champion,2023-07-19,Lucía Navarro
+C-047,Gonçalo Reis,Gonçalo,goncalo.reis@brisa.example,https://linkedin.example/in/goncalo-reis,A-012,Brisa Telecom,brisa.example,CFO,buyer,2024-05-27,Lucía Navarro
+C-048,Beatriz Matos,Beatriz,beatriz.matos@brisa.example,https://linkedin.example/in/beatriz-matos,A-012,Brisa Telecom,brisa.example,Operations Director,champion,2024-05-27,Lucía Navarro
+C-049,Jack Fenton,Jack,jack.fenton@kestrel.example,https://linkedin.example/in/jack-fenton,A-013,Kestrel Insurance,kestrel.example,Finance Director,buyer,2023-09-11,Priya Malhotra
+C-050,Sophie Marsh,Sophie,sophie.marsh@kestrel.example,https://linkedin.example/in/sophie-marsh,A-013,Kestrel Insurance,kestrel.example,Finance Director,champion,2023-09-11,Priya Malhotra
+C-051,Lucy Bradshaw,Lucy,lucy.bradshaw@saltmarsh.example,https://linkedin.example/in/lucy-bradshaw,A-014,Saltmarsh Foods,saltmarsh.example,Controller,buyer,2024-08-05,Priya Malhotra
+C-052,Oliver Grant,Oliver,oliver.grant@saltmarsh.example,https://linkedin.example/in/oliver-grant,A-014,Saltmarsh Foods,saltmarsh.example,Controller,champion,2024-08-05,Priya Malhotra
+C-053,Luca Bianchi,Luca,luca.bianchi@vetra.example,https://linkedin.example/in/luca-bianchi,A-015,Vetra Design,vetra.example,Accounts Payable Manager,buyer,2024-03-18,Hugo Lambert
+C-054,Lars Kok,Lars,lars.kok@polder.example,https://linkedin.example/in/lars-kok,A-016,Polder Bikes,polder.example,VP Finance,buyer,2023-12-01,Jonas Keller
+C-055,Fleur Bos,Fleur,fleur.bos@polder.example,https://linkedin.example/in/fleur-bos,A-016,Polder Bikes,polder.example,VP Finance,champion,2023-12-01,Jonas Keller
+C-056,Mathieu Garnier,Mathieu,mathieu.garnier@ferrand.example,https://linkedin.example/in/mathieu-garnier,A-017,Ferrand Cosmetics,ferrand.example,Finance Director,buyer,2024-07-07,Hugo Lambert
+C-057,Élodie Faure,Élodie,elodie.faure@ferrand.example,https://linkedin.example/in/elodie-faure,A-017,Ferrand Cosmetics,ferrand.example,Operations Director,champion,2024-07-07,Hugo Lambert
+C-058,Katrin Vogel,Katrin,katrin.vogel@alpenrad.example,https://linkedin.example/in/katrin-vogel,A-018,Alpenrad,alpenrad.example,Finance Manager,buyer,2023-06-26,Jonas Keller
+C-059,Tobias Krüger,Tobias,tobias.kruger@alpenrad.example,https://linkedin.example/in/tobias-kruger,A-018,Alpenrad,alpenrad.example,Operations Director,champion,2023-06-26,Jonas Keller
+C-060,Eva Dekker,Eva,eva.dekker@duinland.example,https://linkedin.example/in/eva-dekker,A-019,Duinland Energy,duinland.example,Head of Finance,buyer,2024-10-14,Jonas Keller
+C-061,Ruben Bakker,Ruben,ruben.bakker@duinland.example,https://linkedin.example/in/ruben-bakker,A-019,Duinland Energy,duinland.example,Head of Finance,buyer,2024-10-14,Jonas Keller
+C-062,Jesse van Dijk,Jesse,jesse.van.dijk@duinland.example,https://linkedin.example/in/jesse-van-dijk,A-019,Duinland Energy,duinland.example,Head of Procurement,champion,2024-10-14,Jonas Keller
+C-063,Lotte Maes,Lotte,lotte.maes@scheldt.example,https://linkedin.example/in/lotte-maes,A-020,Scheldt Chemicals,scheldt.example,Controller,buyer,2024-01-29,Hugo Lambert
+C-064,Tiago Moura,Tiago,tiago.moura@tejomar.example,https://linkedin.example/in/tiago-moura,A-021,Tejomar Cargo,tejomar.example,Financial Controller,buyer,2025-02-03,Lucía Navarro
+C-065,Iván Salgado,Iván,ivan.salgado@oriola.example,https://linkedin.example/in/ivan-salgado,A-022,Oriola Vinos,oriola.example,Jefe de Contabilidad,buyer,2024-11-18,Lucía Navarro
+C-066,Noelia Campos,Noelia,noelia.campos@oriola.example,https://linkedin.example/in/noelia-campos,A-022,Oriola Vinos,oriola.example,Jefe de Contabilidad,champion,2024-11-18,Lucía Navarro
+C-067,Gonzalo Riera,Gonzalo,gonzalo.riera@sierralta.example,https://linkedin.example/in/gonzalo-riera,A-023,Sierralta Obras,sierralta.example,Directora Financiera,buyer,2025-04-07,Lucía Navarro
+C-068,Sergio Llorente,Sergio,sergio.llorente@sierralta.example,https://linkedin.example/in/sergio-llorente,A-023,Sierralta Obras,sierralta.example,Head of Procurement,champion,2025-04-07,Lucía Navarro
+C-069,Antoine Girard,Antoine,antoine.girard@garonnelle.example,https://linkedin.example/in/antoine-girard,A-024,Garonnelle Aero,garonnelle.example,VP Finance,buyer,2023-08-21,Hugo Lambert
+C-070,Pauline Renaud,Pauline,pauline.renaud@garonnelle.example,https://linkedin.example/in/pauline-renaud,A-024,Garonnelle Aero,garonnelle.example,Head of Procurement,champion,2023-08-21,Hugo Lambert
+C-071,Nicolas Perrin,Nicolas,nicolas.perrin@lumivert.example,https://linkedin.example/in/nicolas-perrin,A-025,Lumivert Optique,lumivert.example,Financial Controller,buyer,2025-01-13,Hugo Lambert
+C-072,Kobe Van Acker,Kobe,kobe.van.acker@ardenvale.example,https://linkedin.example/in/kobe-van-acker,A-026,Ardenvale Papier,ardenvale.example,Financial Controller,buyer,2024-06-24,Hugo Lambert
+C-073,Joris Wouters,Joris,joris.wouters@ardenvale.example,https://linkedin.example/in/joris-wouters,A-026,Ardenvale Papier,ardenvale.example,Head of Procurement,champion,2024-06-24,Hugo Lambert
+C-074,Miriam Kaiser,Miriam,miriam.kaiser@hafenblick.example,https://linkedin.example/in/miriam-kaiser,A-027,Hafenblick Medien,hafenblick.example,Accounts Payable Manager,buyer,2025-03-10,Jonas Keller
+C-075,Anja Lehmann,Anja,anja.lehmann@hafenblick.example,https://linkedin.example/in/anja-lehmann,A-027,Hafenblick Medien,hafenblick.example,Shared Services Lead,champion,2025-03-10,Jonas Keller
+C-076,Moritz Seidel,Moritz,moritz.seidel@westerhold.example,https://linkedin.example/in/moritz-seidel,A-028,Westerhold Pumpen,westerhold.example,VP Finance,buyer,2023-04-17,Jonas Keller
+C-077,Julia Schäfer,Julia,julia.schafer@westerhold.example,https://linkedin.example/in/julia-schafer,A-028,Westerhold Pumpen,westerhold.example,Controller,champion,2023-04-17,Jonas Keller
+C-078,Thijs Smit,Thijs,thijs.smit@zeewind.example,https://linkedin.example/in/thijs-smit,A-029,Zeewind Logistiek,zeewind.example,Finance Manager,buyer,2024-09-30,Jonas Keller
+C-079,Sanne de Boer,Sanne,sanne.de.boer@zeewind.example,https://linkedin.example/in/sanne-de-boer,A-029,Zeewind Logistiek,zeewind.example,Accounts Payable Manager,champion,2024-09-30,Jonas Keller
+C-080,Iris Visser,Iris,iris.visser@grachtwerk.example,https://linkedin.example/in/iris-visser,A-030,Grachtwerk Software,grachtwerk.example,Finance Manager,buyer,2025-05-19,Jonas Keller
+C-081,Daan Meijer,Daan,daan.meijer@grachtwerk.example,https://linkedin.example/in/daan-meijer,A-030,Grachtwerk Software,grachtwerk.example,Financial Controller,buyer,2025-05-19,Jonas Keller
+C-082,Noor Mulder,Noor,noor.mulder@grachtwerk.example,https://linkedin.example/in/noor-mulder,A-030,Grachtwerk Software,grachtwerk.example,Head of Procurement,champion,2025-05-19,Jonas Keller
+C-083,Sara Lombardi,Sara,sara.lombardi@lagunetta.example,https://linkedin.example/in/sara-lombardi,A-031,Lagunetta Vetri,lagunetta.example,Finance Manager,buyer,2024-02-26,Hugo Lambert
+C-084,Paolo Ricci,Paolo,paolo.ricci@dolomira.example,https://linkedin.example/in/paolo-ricci,A-032,Dolomira Sport,dolomira.example,CFO,buyer,2025-06-02,Hugo Lambert
+C-085,Poppy Lane,Poppy,poppy.lane@wrenfield.example,https://linkedin.example/in/poppy-lane,A-033,Wrenfield Software,wrenfield.example,VP Finance,buyer,2023-10-30,Priya Malhotra
+C-086,Isla Harper,Isla,isla.harper@pembrock.example,https://linkedin.example/in/isla-harper,A-034,Pembrock Outdoor,pembrock.example,Controller,buyer,2024-12-09,Priya Malhotra
+C-087,Charlotte Pike,Charlotte,charlotte.pike@pembrock.example,https://linkedin.example/in/charlotte-pike,A-034,Pembrock Outdoor,pembrock.example,Accounts Payable Manager,buyer,2024-12-09,Priya Malhotra
+C-088,William Archer,William,william.archer@pembrock.example,https://linkedin.example/in/william-archer,A-034,Pembrock Outdoor,pembrock.example,Accounts Payable Manager,champion,2024-12-09,Priya Malhotra
+C-089,Grace Whitlock,Grace,grace.whitlock@larkmoor.example,https://linkedin.example/in/grace-whitlock,A-035,Larkmoor Health,larkmoor.example,Finance Director,buyer,2025-01-27,Priya Malhotra
+C-090,Alfie Sutton,Alfie,alfie.sutton@larkmoor.example,https://linkedin.example/in/alfie-sutton,A-035,Larkmoor Health,larkmoor.example,Operations Director,champion,2025-01-27,Priya Malhotra
+C-091,Eoin Brennan,Eoin,eoin.brennan@liffeyworks.example,https://linkedin.example/in/eoin-brennan,A-036,Liffeyworks,liffeyworks.example,Finance Director,buyer,2025-03-24,Priya Malhotra
+C-092,Siobhan Quinlan,Siobhan,siobhan.quinlan@liffeyworks.example,https://linkedin.example/in/siobhan-quinlan,A-036,Liffeyworks,liffeyworks.example,Financial Controller,champion,2025-03-24,Priya Malhotra
+C-093,Darragh Nolan,Darragh,darragh.nolan@barrowdale.example,https://linkedin.example/in/darragh-nolan,A-037,Barrowdale Foods,barrowdale.example,CFO,buyer,2024-07-15,Priya Malhotra
+C-094,Orla Fitzgerald,Orla,orla.fitzgerald@barrowdale.example,https://linkedin.example/in/orla-fitzgerald,A-037,Barrowdale Foods,barrowdale.example,CFO,buyer,2024-07-15,Priya Malhotra
+C-095,Clodagh Murphy,Clodagh,clodagh.murphy@barrowdale.example,https://linkedin.example/in/clodagh-murphy,A-037,Barrowdale Foods,barrowdale.example,Controller,champion,2024-07-15,Priya Malhotra
+C-096,Jorge Cuesta,Jorge,jorge.cuesta@valmonte.example,https://linkedin.example/in/jorge-cuesta,A-038,Valmonte Seguros,valmonte.example,Responsable de Finanzas,buyer,2023-03-06,Lucía Navarro
+C-097,Elisa Montero,Elisa,elisa.montero@valmonte.example,https://linkedin.example/in/elisa-montero,A-038,Valmonte Seguros,valmonte.example,Controller,buyer,2023-03-06,Lucía Navarro
+C-098,Pilar Esteve,Pilar,pilar.esteve@valmonte.example,https://linkedin.example/in/pilar-esteve,A-038,Valmonte Seguros,valmonte.example,Director Financiero,champion,2023-03-06,Lucía Navarro
+C-099,Senne Peeters,Senne,senne.peeters@escaut.example,https://linkedin.example/in/senne-peeters,A-039,Escaut Mobilier,escaut.example,Head of Finance,buyer,2025-07-21,Hugo Lambert
+C-100,Svenja Hartmann,Svenja,svenja.hartmann@ostwind.example,https://linkedin.example/in/svenja-hartmann,A-040,Ostwind Bau,ostwind.example,Finance Director,buyer,2024-04-08,Jonas Keller

@@ -1,0 +1,9 @@
+event_id,expected_status,expected_reason,decided_by,case,why
+HX-01,moved,MOVED,status,"accented slug in percent codes, Spanish buyer title","The slug keeps its percent codes. Director financiero is a buyer word, whole words."
+HX-02,moved,MOVED,status,"an IP address as the new domain, a name key decides","An IP is no domain, so the move check compares name keys: Fjordline Media and Skagen Paper differ."
+HX-03,out,TITLE_EXCLUDED,title_check,exclude word in brackets,Trainee is an exclude word; it wins over any finance word.
+HX-04,moved,MOVED,status,month name date on the 12 month line,"Dec 2025 reads as 2025-12-01, the 12 month line itself: not older, so it counts."
+HX-05,review,LOW_CONFIDENCE,move_check,confidence inf,inf is not a number from 0 to 100.
+HX-06,out,SIDE_ROLE,move_check,side role while the old job runs,The old job has no end date and the new title holds advisor.
+HX-07,review,SALES_LINK,clean_linkedin_url,a Recruiter link for the person,A talent link is no person profile key.
+HX-08,out,NO_MOVE,move_check,"same company by name, Co. and Company",No domains. Malabar Tea Co. and Malabar Tea Company clean to one match key.

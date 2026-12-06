@@ -1,0 +1,52 @@
+# ICP fit of the new company. Tallywise is made up.
+
+[[rulings]]
+id = "icp-min-employees-v1"
+rule = "The new company has 100 or more employees."
+key = "min_employees"
+value = 100
+status = "superseded"
+superseded_by = "icp-min-employees-v2"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [09:10]: \"Start at 100 employees.\""
+
+[[rulings]]
+id = "icp-min-employees-v2"
+rule = "The new company has 200 or more employees."
+key = "min_employees"
+value = 200
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [09:58]: \"True. Actually make it 200. Under 200 people they never buy the full plan.\""
+
+[[rulings]]
+id = "icp-max-employees"
+rule = "The new company has 5000 or fewer employees. Bigger goes to the enterprise team."
+key = "max_employees"
+value = 5000
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [10:30]: \"And over 5,000 people it goes to the enterprise team, not this play.\""
+
+[[rulings]]
+id = "icp-regions"
+rule = "The new company is in one of these countries (ISO codes)."
+key = "regions"
+value = ["ES", "PT", "FR", "BE", "NL", "DE", "IT", "IE", "GB"]
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [11:22]: \"Spain, Portugal, France, Belgium, the Netherlands, Germany, Italy, Ireland and the UK.\""
+
+[[rulings]]
+id = "icp-exclude-industries"
+rule = "A new company in one of these industries is out."
+key = "exclude_industries"
+value = ["Government Administration", "Higher Education"]
+status = "final"
+who = "Tomás Gil, RevOps lead"
+date = "2026-10-14"
+source = "Kickoff call [12:05]: \"We do not sell to the public sector. Government and universities are out.\""

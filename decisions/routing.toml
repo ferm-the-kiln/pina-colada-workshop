@@ -1,0 +1,83 @@
+# Who owns a mover, by country (ISO code) of the new company. Tallywise and its reps are made up.
+# Ireland (IE) has no ruling yet: the client said "I do not know yet" (kickoff [19:20]).
+
+[[rulings]]
+id = "routing-owner-es"
+rule = "A mover at a company in Spain goes to Lucía Navarro."
+key = "owner_ES"
+value = "Lucía Navarro"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:18]: \"Lucía Navarro has Spain and Portugal.\""
+
+[[rulings]]
+id = "routing-owner-pt"
+rule = "A mover at a company in Portugal goes to Lucía Navarro."
+key = "owner_PT"
+value = "Lucía Navarro"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:18]: \"Lucía Navarro has Spain and Portugal.\""
+
+[[rulings]]
+id = "routing-owner-fr"
+rule = "A mover at a company in France goes to Hugo Lambert."
+key = "owner_FR"
+value = "Hugo Lambert"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:18]: \"Hugo Lambert has France and Belgium.\""
+
+[[rulings]]
+id = "routing-owner-be"
+rule = "A mover at a company in Belgium goes to Hugo Lambert."
+key = "owner_BE"
+value = "Hugo Lambert"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:18]: \"Hugo Lambert has France and Belgium.\""
+
+[[rulings]]
+id = "routing-owner-de"
+rule = "A mover at a company in Germany goes to Jonas Keller."
+key = "owner_DE"
+value = "Jonas Keller"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:18]: \"Jonas Keller has Germany and the Netherlands.\""
+
+[[rulings]]
+id = "routing-owner-nl"
+rule = "A mover at a company in the Netherlands goes to Jonas Keller."
+key = "owner_NL"
+value = "Jonas Keller"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:18]: \"Jonas Keller has Germany and the Netherlands.\""
+
+[[rulings]]
+id = "routing-owner-gb"
+rule = "A mover at a company in the UK goes to Priya Malhotra."
+key = "owner_GB"
+value = "Priya Malhotra"
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:18]: \"Priya Malhotra has the UK.\""
+
+[[rulings]]
+id = "routing-owner-it-v1"
+rule = "A mover at a company in Italy goes to Hugo Lambert."
+key = "owner_IT"
+value = "Hugo Lambert"
+status = "draft"
+waiting_on = "Elena Sanz, to check with Hugo"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [18:57]: \"Italy, maybe Hugo. Let me check with Hugo first.\""

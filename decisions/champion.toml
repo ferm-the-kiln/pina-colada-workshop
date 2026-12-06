@@ -1,0 +1,48 @@
+# What a champion is, and the title rules for the new job. Tallywise is made up.
+
+[[rulings]]
+id = "champion-definition"
+rule = "A champion is a person at a customer who bought Tallywise or pushed for it."
+key = "definition"
+value = "A customer contact with the buyer or champion role in the CRM."
+status = "final"
+who = "Elena Sanz, Head of Sales, and Tomás Gil, RevOps"
+date = "2026-10-14"
+source = "Kickoff call [02:31] Elena: \"A person at a customer who bought Tallywise or pushed for it.\" [03:05] Tomás: \"The list is our customer contacts with the buyer or champion role in the CRM.\""
+
+[[rulings]]
+id = "champion-buyer-titles"
+rule = "The new title holds one of these finance leader words, English or Spanish. Match whole words, any case."
+key = "buyer_title_words"
+value = [
+  "cfo",
+  "chief financial officer",
+  "finance director",
+  "director of finance",
+  "vp finance",
+  "vp of finance",
+  "head of finance",
+  "financial controller",
+  "controller",
+  "finance manager",
+  "accounts payable manager",
+  "director financiero",
+  "directora financiera",
+  "responsable de finanzas",
+  "jefe de contabilidad",
+  "jefa de contabilidad",
+]
+status = "final"
+who = "Elena Sanz, Head of Sales (Spanish titles named by Tomás Gil, RevOps)"
+date = "2026-10-14"
+source = "Kickoff call [05:52] Elena: \"CFO, finance director, VP finance, head of finance, controller, finance manager, accounts payable manager.\" [06:05] Elena: \"Chief financial officer, director of finance, VP of finance, financial controller.\" [06:20] Tomás: \"Director financiero, directora financiera, responsable de finanzas, jefe or jefa de contabilidad.\" [06:48] Elena: \"Yes, count the Spanish titles the same.\""
+
+[[rulings]]
+id = "champion-exclude-titles"
+rule = "A new title with one of these words is out, even when it also holds a finance word."
+key = "exclude_title_words"
+value = ["intern", "assistant", "student", "trainee"]
+status = "final"
+who = "Elena Sanz, Head of Sales"
+date = "2026-10-14"
+source = "Kickoff call [07:22]: \"Interns, assistants, students, trainees. A finance intern does not sign a contract.\""

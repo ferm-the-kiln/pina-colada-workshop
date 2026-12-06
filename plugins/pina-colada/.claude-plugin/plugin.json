@@ -1,0 +1,6 @@
+{
+  "name": "pina-colada",
+  "version": "0.32.0",
+  "description": "The Pina Colada factory, lite: spec, build, test and ship Clay functions and plays from one Claude Code session.",
+  "license": "MIT"
+}

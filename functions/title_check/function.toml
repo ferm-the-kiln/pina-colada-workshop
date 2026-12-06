@@ -1,0 +1,21 @@
+# The definition of one Clay function. The set-up (pina-clay install) creates it from this file.
+name = "Title check"
+job = "Say whether one new title still buys"
+step = "step.py"
+credits_per_call = { data = 0, action = 0 }
+dry_run = "none: it writes nothing"
+
+[inputs.title]
+type = "string"
+description = "The title at the new company"
+[inputs.buyer_words]
+type = "string"
+description = "Comma list of buyer title words (decisions/champion.toml)"
+[inputs.exclude_words]
+type = "string"
+description = "Comma list of words that make a title out (decisions/champion.toml)"
+
+[outputs]
+status = "pass, review, out or error"
+reason = "one reason code (see step.py)"
+matched = "the word that matched"

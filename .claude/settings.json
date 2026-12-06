@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bin/check)",
+      "Bash(bin/line:*)",
+      "Bash(line:*)",
+      "Bash(pina-clay whoami)",
+      "Bash(pina-clay status)",
+      "Bash(bin/pina-clay whoami)",
+      "Bash(bin/pina-clay status)",
+      "Bash(python3 -m unittest:*)",
+      "Bash(clay whoami)",
+      "Bash(clay --version)"
+    ],
+    "deny": [
+      "Read(./holdout/**)"
+    ],
+    "ask": [
+      "Bash(line approve:*)",
+      "Bash(bin/line approve:*)",
+      "Bash(pina-clay install:*)",
+      "Bash(bin/pina-clay install:*)",
+      "Bash(pina-clay clean:*)",
+      "Bash(bin/pina-clay clean:*)",
+      "Bash(pina-clay update:*)",
+      "Bash(bin/pina-clay update:*)"
+    ]
+  }
+}

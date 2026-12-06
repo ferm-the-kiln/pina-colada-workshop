@@ -1,0 +1,18 @@
+case,old_domain,new_domain,old_name_key,new_name_key,new_title,old_job_end_date,start_date,confidence,as_of,side_role_words,max_move_age_months,min_confidence,expect_status,expect_reason
+moved,brightforge.example,corvina.example,brightforge logistics,corvina foods,Financial Controller,2026-08-31,2026-09-01,95,2026-12-01,"board, advisor",12,90,pass,MOVED
+no new company,brightforge.example,,brightforge logistics,,CFO,2026-08-31,2026-09-01,95,2026-12-01,,12,90,review,NO_NEW_COMPANY
+same domain,nordvik.example,nordvik.example,nordvik freight,nordvik freight,CFO,,2026-10-01,97,2026-12-01,,12,90,out,NO_MOVE
+same name no domains,,,corrib analytics,corrib analytics,CFO,2026-06-30,2026-07-01,95,2026-12-01,,12,90,out,NO_MOVE
+no key to compare,brisa.example,,,ondara robotics,CFO,2026-06-30,2026-07-01,95,2026-12-01,,12,90,review,NO_COMPANY_KEY
+side role,cresta.example,lumeri.example,cresta pharma,lumeri health,Board Advisor,,2026-09-01,96,2026-12-01,"board, advisor",12,90,out,SIDE_ROLE
+side role but old job ended,cresta.example,lumeri.example,cresta pharma,lumeri health,Board Advisor,2026-08-31,2026-09-01,96,2026-12-01,"board, advisor",12,90,pass,MOVED
+blank start,velada.example,pinar.example,velada seguros,pinar logistica,Controller,2026-04-30,,91,2026-12-01,,12,90,review,NO_START_DATE
+month name start,mareta.example,azahar.example,mareta hoteles,azahar textil,CFO,2026-02-28,Mar 2026,93,2026-12-01,,12,90,pass,MOVED
+exactly 12 months,quellwerk.example,eiderhaus.example,quellwerk,eiderhaus software,CFO,2025-11-30,2025-12,94,2026-12-01,,12,90,pass,MOVED
+one day older,cedarfreight.example,oasisrobotics.example,cedar freight,oasis robotics,CFO,2025-11-15,2025-11-30,97,2026-12-01,,12,90,out,OLD_MOVE
+low confidence,fenwick.example,ashgrove.example,fenwick retail,ashgrove partners,CFO,2026-07-31,2026-08-01,72,2026-12-01,,12,90,review,LOW_CONFIDENCE
+confidence not a number,grachten.example,zuidwal.example,grachten bank,zuidwal energy,CFO,2026-03-31,2026-04-01,n/a,2026-12-01,,12,90,review,LOW_CONFIDENCE
+confidence exactly the floor,scheldt.example,brabo.example,scheldt chemicals,brabo retail,CFO,2026-09-30,2026-10-15,90,2026-12-01,,12,90,pass,MOVED
+confidence not a number,lisbo.example,porto.example,lisbo shipping,porto wines,CFO,2026-09-30,2026-10-15,NaN,2026-12-01,,12,90,review,LOW_CONFIDENCE
+confidence over 100,lisbo.example,porto.example,lisbo shipping,porto wines,CFO,2026-09-30,2026-10-15,190,2026-12-01,,12,90,review,LOW_CONFIDENCE
+age written with a decimal,lisbo.example,porto.example,lisbo shipping,porto wines,CFO,2026-09-30,2026-10-15,95,2026-12-01,,12.0,90,pass,MOVED
